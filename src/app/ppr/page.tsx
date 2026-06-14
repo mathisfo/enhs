@@ -36,8 +36,8 @@ const requestChecklist = [
     en: "Send a PPR request before using the airfield.",
   },
   {
-    nb: "Bruk SMS, telefon eller e-post til ett av kontaktpunktene under.",
-    en: "Use SMS, phone or email to one of the contact points below.",
+    nb: "Bruk SMS, telefon eller e-post til ett av kontaktpunktene over.",
+    en: "Use SMS, phone or email to one of the contact points above.",
   },
   {
     nb: "Oppgi luftfartøy, ønsket tidspunkt, kontaktinfo og relevant flygeplan/intensjon.",

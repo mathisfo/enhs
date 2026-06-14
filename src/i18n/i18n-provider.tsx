@@ -27,7 +27,7 @@ function isLocale(value: string | null): value is Locale {
   return value === "nb" || value === "en";
 }
 
-function getBrowserLocale(): Locale {
+function getInitialLocale(): Locale {
   if (typeof window === "undefined") {
     return fallbackLocale;
   }
@@ -37,22 +37,14 @@ function getBrowserLocale(): Locale {
     return storedLocale;
   }
 
-  const browserLocales = window.navigator.languages.length
-    ? window.navigator.languages
-    : [window.navigator.language];
-
-  const browserLocale = browserLocales.find((language) =>
-    language.toLowerCase().startsWith("en"),
-  );
-
-  return browserLocale ? "en" : fallbackLocale;
+  return fallbackLocale;
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(fallbackLocale);
 
   useEffect(() => {
-    setLocaleState(getBrowserLocale());
+    setLocaleState(getInitialLocale());
   }, []);
 
   useEffect(() => {

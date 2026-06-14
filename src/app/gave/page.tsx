@@ -25,8 +25,7 @@ const giftOptions = [
     eyebrow: "Motorfly via YouWish",
     price: "Fra 1 600 kr",
     duration: "Ca. 30 minutter",
-    image:
-      "https://enhs.no/wp-content/uploads/elementor/thumbs/Hangar-oq59jrw3x5twprq33wzr1hmkabk25uot2v8w5tv1u8.jpg",
+    image: "/ln-dfm.jpg",
     alt: "Hangar ved Hokksund flyplass",
     description:
       "En introduksjon til motorfly der gavemottakeren får briefing, flytur og mulighet til å kjenne på pilotrollen sammen med erfaren pilot.",
