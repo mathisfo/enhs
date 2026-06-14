@@ -1,0 +1,346 @@
+import Image from "next/image";
+
+import { DataCard } from "@/app/_components/data-card";
+import { PriceTable } from "@/app/_components/price-table";
+import { SiteHeader } from "@/app/_components/site-header";
+
+const highlights = [
+  { label: "Briefing lørdag", value: "09:00" },
+  { label: "Briefing søndag", value: "11:00" },
+  { label: "Briefing onsdag", value: "17:00" },
+  { label: "Organisert opplæring", value: "Fra 13 år" },
+];
+
+const activityCards = [
+  {
+    title: "Seilflyaktivitet",
+    text: "Seilflyging er en lavterskel og sosial måte å lære flyging på. Du møter på Hokksund flyplass, bidrar på bakken og får strukturert trening sammen med instruktører og klubbmedlemmer.",
+  },
+  {
+    title: "Seilflyskolen",
+    text: "Seilflygruppa arrangerer teorikurs, praktisk opplæring og trening frem mot flygebevis. Instruktørene bidrar på dugnad og hjelper deg å bygge gode vaner fra første dag.",
+  },
+  {
+    title: "Tilgjengelig opplæring",
+    text: "Klubben tilbyr også opplæring for rullestolbrukere med universelt utformet klubbhus og skolefly med håndbetjening for funksjoner som vanligvis styres med bena.",
+  },
+];
+
+const preparationSteps = [
+  "Møt senest til briefing, helst tidligere for klargjøring av fly.",
+  "Meld deg på i MyWebLog med hva du ønsker å fly og behov for instruksjon.",
+  "Bidra med bakketjeneste gjennom dagen, inkludert line, logg, vinge og henting av fly.",
+  "Alle som flyr forventes å hjelpe til med nedrigging og innrydding etter flyging.",
+];
+
+const safetyRules = [
+  "Ikke gå ut på landingsbanen uten tydelig tillatelse eller instruks fra kyndig personell.",
+  "Hold god avstand til propeller. Må du passere motorfly, gå bak ved halen.",
+  "Håndter flyene forsiktig og få kyndig hjelp før du flytter eller berører utsatte deler.",
+];
+
+const contactPeople = [
+  { role: "Leder", name: "Fredrik Øystese" },
+  {
+    role: "Nestleder",
+    name: "Mats Holen",
+    detail: "+47 907 37 210",
+    href: "tel:+4790737210",
+  },
+  { role: "Slepsjef", name: "Vegard Halden" },
+  { role: "Acrosjef", name: "Vegard Halden" },
+  {
+    role: "Kontakt oss",
+    name: "Seilflygruppa",
+    detail: "seilfly.drammenflyklubb@gmail.com",
+    href: "mailto:seilfly.drammenflyklubb@gmail.com",
+  },
+  {
+    role: "Skolesjef",
+    name: "Jon Vedum",
+    detail: "skolesjef.seil@drammenflyklubb.no",
+    href: "mailto:skolesjef.seil@drammenflyklubb.no",
+  },
+];
+
+const priceGroups = [
+  {
+    title: "Introduksjon og opplevelser",
+    rows: [
+      {
+        activity: "Introtur voksen",
+        price: "800 kr",
+        note: "800 m. Ikke acro, få fly selv.",
+      },
+      {
+        activity: "Introtur ungdom t.o.m. 25 år / HC / militær",
+        price: "400 kr",
+      },
+      {
+        activity: "Opplevelsestur",
+        price: "2 000 kr",
+        note: "800 m, ikke acro.",
+      },
+      {
+        activity: "Opplevelsestur med acro",
+        price: "4 000 kr",
+        note: "1300 m.",
+      },
+    ],
+  },
+  {
+    title: "Flyging og slep",
+    rows: [
+      {
+        activity: "Slep / 100 m",
+        price: "70 kr",
+        note: "Ordinær slepepris DFK.",
+      },
+      {
+        activity: "Acrokurs slep fastpris 1300 meter",
+        price: "550 kr",
+        note: "Rett opp, rett ned, kun acro. Kun elever på acrokurs i ukedagene, ikke egentrening.",
+      },
+      {
+        activity: "Flyleie per time uten årskort",
+        price: "900 kr",
+      },
+    ],
+  },
+  {
+    title: "Årskort og fond",
+    rows: [
+      { activity: "Årskort", price: "6 000 kr" },
+      {
+        activity: "Årskort ungdom t.o.m. 25 år, student eller vernepliktige",
+        price: "3 000 kr",
+      },
+      {
+        activity: "Skadefondet",
+        price: "400 kr",
+        note: "Belastes kun på første start for året.",
+      },
+    ],
+  },
+];
+
+export default function GlidingPage() {
+  return (
+    <main className="min-h-screen bg-[#f7f4ee] text-[#19201d]">
+      <SiteHeader />
+
+      <section className="mx-auto grid max-w-7xl gap-12 px-5 pt-12 pb-16 sm:px-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-end lg:pt-20 lg:pb-24">
+        <div>
+          <p className="mb-5 text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
+            Seilfly
+          </p>
+          <h1 className="max-w-4xl text-5xl leading-[0.98] font-semibold sm:text-7xl lg:text-8xl">
+            Seilflyging på Hokksund
+          </h1>
+        </div>
+        <div className="max-w-2xl lg:pb-2">
+          <p className="text-lg leading-8 text-[#4f5a54]">
+            Seilflyging er en aktivitet for alle. Du trenger ingen spesielle
+            egenskaper for å begynne, bare nysgjerrighet, jevnlig trening og
+            lyst til å bidra i klubbmiljøet på bakken og i luften.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3 text-sm font-semibold">
+            <a
+              href="#priser"
+              className="rounded-full bg-[#13251f] px-6 py-3 text-white transition hover:bg-[#273a33]"
+            >
+              Se priser
+            </a>
+            <a
+              href="#kontakt-seilfly"
+              className="rounded-full border border-[#13251f]/20 px-6 py-3 text-[#19201d] transition hover:border-[#13251f]/50"
+            >
+              Kontakt Seilflygruppa
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-7xl gap-5 px-5 pb-16 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:pb-24">
+        <div className="relative min-h-[420px] overflow-hidden rounded-lg bg-[#d8d4c9] shadow-sm lg:min-h-[540px]">
+          <Image
+            src="https://enhs.no/wp-content/uploads/2024/04/DW-i-lufta.jpg"
+            alt="Seilfly i luften ved Drammen Flyklubb"
+            fill
+            priority
+            sizes="(min-width: 1024px) 56vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+        <div
+          id="kontakt-seilfly"
+          className="rounded-lg bg-[#13251f] p-6 text-white sm:p-8"
+        >
+          <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
+            Kontakt Seilflygruppa
+          </p>
+          <h2 className="mt-4 text-3xl leading-tight font-semibold sm:text-4xl">
+            Snakk med riktig person fra første melding.
+          </h2>
+          <div className="mt-6 grid gap-4">
+            {contactPeople.map((contact) => (
+              <div
+                key={`${contact.role}-${contact.name}`}
+                className="border-t border-white/12 pt-4 first:border-t-0 first:pt-0"
+              >
+                <p className="text-xs font-semibold tracking-[0.18em] text-white/45 uppercase">
+                  {contact.role}
+                </p>
+                <p className="mt-1 text-lg font-semibold">{contact.name}</p>
+                {contact.detail && contact.href && (
+                  <a
+                    href={contact.href}
+                    className="text-sm text-white/70 underline-offset-4 hover:underline"
+                  >
+                    {contact.detail}
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y border-black/10 bg-white/55">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-black/10 px-5 sm:grid-cols-4 sm:divide-y-0 sm:px-8">
+          {highlights.map((item) => (
+            <div key={item.label} className="py-7 text-center sm:py-10">
+              <p className="text-xs font-semibold tracking-[0.2em] text-[#6f7d72] uppercase">
+                {item.label}
+              </p>
+              <p className="mt-2 text-2xl font-semibold sm:text-3xl">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-7xl gap-5 px-5 py-16 sm:px-8 lg:grid-cols-3 lg:py-24">
+        {activityCards.map((card) => (
+          <article
+            key={card.title}
+            className="rounded-lg border border-black/10 bg-white/70 p-6 sm:p-8"
+          >
+            <h2 className="text-2xl leading-tight font-semibold">
+              {card.title}
+            </h2>
+            <p className="mt-5 leading-7 text-[#4f5a54]">{card.text}</p>
+          </article>
+        ))}
+      </section>
+
+      <section
+        id="priser"
+        className="bg-[#13251f] px-5 py-16 text-white sm:px-8 lg:py-24"
+      >
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
+                Prisliste DFK Seil 2026
+              </p>
+              <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
+                Priser strukturert etter aktivitet.
+              </h2>
+            </div>
+            <a
+              href="https://enhs.no/wp-content/uploads/2026/04/Prisliste-DFK-Seil-2026.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="w-fit rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#13251f] transition hover:bg-[#f0e8dc]"
+            >
+              Åpne original PDF
+            </a>
+          </div>
+
+          <div className="mt-10 grid gap-5 lg:grid-cols-3">
+            {priceGroups.map((group) => (
+              <PriceTable
+                key={group.title}
+                title={group.title}
+                rows={group.rows}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:py-24">
+        <div>
+          <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
+            Flydagen
+          </p>
+          <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
+            Briefing, påmelding og felles bakketjeneste.
+          </h2>
+          <p className="mt-6 leading-7 text-[#4f5a54]">
+            I sesongen, vanligvis mai til oktober, er det obligatorisk å møte
+            til briefing om du skal fly. Unntak avtales direkte med ansvarlig
+            seilflyleder.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {preparationSteps.map((step, index) => (
+            <div
+              key={step}
+              className="rounded-lg border border-black/10 bg-white/70 p-5"
+            >
+              <p className="text-sm font-semibold text-[#6f7d72]">
+                0{index + 1}
+              </p>
+              <p className="mt-3 leading-7 text-[#4f5a54]">{step}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-7xl gap-5 px-5 pb-16 sm:px-8 lg:grid-cols-[1fr_1fr] lg:pb-24">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <DataCard label="MyWebLog" value="Meld deg på før flyging" />
+          <DataCard label="Første sertifikatsteg" value="Fly opp fra 16 år" />
+          <DataCard label="Instruktører" value="Ca. 15 frivillige" />
+          <DataCard label="Klubbdrift" value="Dugnad og bakketjeneste" />
+        </div>
+
+        <div className="rounded-lg border border-black/10 bg-white/70 p-6 sm:p-8">
+          <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
+            Sikkerhet på flyplassen
+          </p>
+          <ul className="mt-6 space-y-4 text-[#4f5a54]">
+            {safetyRules.map((rule) => (
+              <li key={rule} className="flex gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c55f3b]" />
+                <span>{rule}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="bg-white/55 px-5 py-12 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
+              Klar for seilflyging?
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">
+              Send en e-post til Seilflygruppa.
+            </h2>
+          </div>
+          <a
+            href="mailto:seilfly.drammenflyklubb@gmail.com"
+            className="w-fit rounded-full bg-[#13251f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#273a33]"
+          >
+            Kontakt Seilflygruppa
+          </a>
+        </div>
+      </section>
+    </main>
+  );
+}

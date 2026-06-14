@@ -1,6 +1,11 @@
 import Link from "next/link";
 
 const pilotLinks = [{ label: "Flyplassen", href: "/flyplassen" }];
+const subgroupLinks = [
+  { label: "Seilfly", href: "/seilfly" },
+  { label: "Motorfly", href: "/motorfly" },
+  { label: "Sportsfly", href: "/sportsfly" },
+];
 
 export function SiteHeader() {
   return (
@@ -12,7 +17,7 @@ export function SiteHeader() {
           aria-label="Drammen Flyklubb hjem"
         >
           <span className="grid h-10 w-10 place-items-center rounded-full bg-[#13251f] text-sm font-semibold text-white">
-            DF
+            DFK
           </span>
           <span className="text-base font-semibold tracking-[0.18em] uppercase">
             Drammen Flyklubb
@@ -26,6 +31,25 @@ export function SiteHeader() {
           >
             Gi en flytur i gave
           </Link>
+          <details className="group relative shrink-0">
+            <summary className="flex cursor-pointer list-none items-center gap-2 transition hover:text-[#19201d] [&::-webkit-details-marker]:hidden">
+              Undergrupper
+              <span className="text-xs transition group-open:rotate-180">
+                ⌄
+              </span>
+            </summary>
+            <div className="absolute top-8 left-0 z-30 min-w-44 rounded-lg border border-black/10 bg-[#fffaf2] p-2 shadow-lg">
+              {subgroupLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="block rounded-md px-3 py-2 text-[#48544d] transition hover:bg-[#f0e8dc] hover:text-[#19201d]"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </details>
 
           <details className="group relative shrink-0">
             <summary className="flex cursor-pointer list-none items-center gap-2 transition hover:text-[#19201d] [&::-webkit-details-marker]:hidden">
@@ -54,19 +78,13 @@ export function SiteHeader() {
             Klubben
           </Link>
           <Link
-            href="/#flyging"
-            className="shrink-0 transition hover:text-[#19201d]"
-          >
-            Flyging
-          </Link>
-          <Link
             href="/#opplaering"
             className="shrink-0 transition hover:text-[#19201d]"
           >
             Opplæring
           </Link>
           <Link
-            href="/#kontakt"
+            href="/kontakt"
             className="shrink-0 transition hover:text-[#19201d]"
           >
             Kontakt

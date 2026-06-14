@@ -9,13 +9,28 @@ const highlights = [
   { value: "7+", label: "Klubbfly" },
 ];
 
-const activities = [
-  "Seilfly",
-  "Sportsfly",
-  "Motorfly",
-  "Prøveturer",
-  "Pilotopplæring",
-  "Klubbmiljø",
+const trainingPaths = [
+  {
+    title: "SPL",
+    subtitle: "Sailplane Pilot Licence",
+    group: "Seilfly",
+    href: "/seilfly",
+    text: "SPL er seilflysertifikatet for deg som vil lære å fly seilfly. Opplæringen skjer i seilflygruppa med teori, praktisk flyging, briefing og klubbens bakketjeneste som en naturlig del av flydagen.",
+  },
+  {
+    title: "Sportsflybevis",
+    subtitle: "Sportsfly",
+    group: "Sportsfly",
+    href: "/sportsfly",
+    text: "Sportsflybevis er veien inn i moderne toseters sportsflyging. Klubben flyr WT9 Dynamic og tilbyr en effektiv inngang til pilotrollen med demotur, elevstart og videre trening i sportsflygruppa.",
+  },
+  {
+    title: "PPL og LAPL(A)",
+    subtitle: "Motorfly",
+    group: "Motorfly",
+    href: "/motorfly",
+    text: "PPL(A) og LAPL(A) er sertifikater for motorfly. Motorflyskolen tilbyr prøvetime, støtteundervisning i teori og praktisk opplæring på Cessna 172SP med instruktører fra klubben.",
+  },
 ];
 
 export default function Home() {
@@ -41,12 +56,12 @@ export default function Home() {
             året.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
-            <a
-              href="#kontakt"
+            <Link
+              href="/kontakt"
               className="rounded-full bg-[#13251f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#273a33]"
             >
               Kontakt oss
-            </a>
+            </Link>
             <Link
               href="/gave"
               className="rounded-full bg-[#c55f3b] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#ab5032]"
@@ -54,10 +69,10 @@ export default function Home() {
               Gi en flytur i gave
             </Link>
             <a
-              href="#flyging"
+              href="#opplaering"
               className="rounded-full border border-[#13251f]/20 px-6 py-3 text-sm font-semibold text-[#19201d] transition hover:border-[#13251f]/50"
             >
-              Se aktivitetene
+              Se opplæring
             </a>
           </div>
         </div>
@@ -120,57 +135,47 @@ export default function Home() {
       </section>
 
       <section
-        id="flyging"
-        className="bg-[#13251f] px-5 py-20 text-white sm:px-8 lg:py-28"
-      >
-        <div className="mx-auto max-w-7xl">
-          <div className="flex max-w-3xl flex-col gap-5">
-            <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
-              Flyglede
-            </p>
-            <h2 className="text-4xl leading-tight font-semibold sm:text-6xl">
-              Lær å fly, bli med på tur eller kom innom for en prat.
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {activities.map((activity) => (
-              <div
-                key={activity}
-                className="rounded-lg border border-white/12 bg-white/[0.04] p-5 text-lg font-medium"
-              >
-                {activity}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
         id="opplaering"
-        className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:py-28"
+        className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28"
       >
-        <div className="relative min-h-[360px] overflow-hidden rounded-lg bg-[#ded8cb]">
-          <Image
-            src="https://enhs.no/wp-content/uploads/elementor/thumbs/Hangar-oq59jrw3x5twprq33wzr1hmkabk25uot2v8w5tv1u8.jpg"
-            alt="Klubbmiljø ved Drammen Flyklubb"
-            fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-center"
-          />
-        </div>
-        <div className="flex flex-col justify-center">
+        <div className="max-w-3xl">
           <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
             Opplæring
           </p>
           <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
-            Et inkluderende startsted for nye piloter.
+            Finn veien til riktig sertifikat eller flygebevis.
           </h2>
           <p className="mt-6 text-lg leading-8 text-[#4f5a54]">
-            Med god beliggenhet i ytterkant av Oslo TMA er Hokksund flyplass et
-            praktisk sted for opplæring og klubbflyging. Nye elever og besøkende
-            er velkommen til å oppleve miljøet på nært hold.
+            Drammen Flyklubb tilbyr opplæring i tre undergrupper. Velg retningen
+            som passer deg best, enten du vil fly seilfly, sportsfly eller
+            motorfly.
           </p>
+        </div>
+
+        <div className="mt-12 grid gap-4 lg:grid-cols-3">
+          {trainingPaths.map((path) => (
+            <Link
+              key={path.href}
+              href={path.href}
+              className="rounded-lg border border-black/10 bg-white/70 p-6 shadow-sm transition hover:-translate-y-1 hover:border-[#13251f]/35 hover:bg-white"
+            >
+              <p className="text-xs font-semibold tracking-[0.2em] text-[#6f7d72] uppercase">
+                {path.group}
+              </p>
+              <h3 className="mt-4 text-3xl leading-tight font-semibold">
+                {path.title}
+              </h3>
+              <p className="mt-2 text-sm font-semibold text-[#c55f3b]">
+                {path.subtitle}
+              </p>
+              <p className="mt-5 text-base leading-7 text-[#4f5a54]">
+                {path.text}
+              </p>
+              <p className="mt-8 text-sm font-semibold text-[#13251f]">
+                Les mer om {path.group.toLowerCase()}
+              </p>
+            </Link>
+          ))}
         </div>
       </section>
 
