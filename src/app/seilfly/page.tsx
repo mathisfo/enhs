@@ -3,6 +3,7 @@ import Image from "next/image";
 import { DataCard } from "@/app/_components/data-card";
 import { PriceTable } from "@/app/_components/price-table";
 import { SiteHeader } from "@/app/_components/site-header";
+import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
 
 const highlights = [
   { label: "Briefing lørdag", value: "09:00" },
@@ -205,6 +206,12 @@ export default function GlidingPage() {
           </div>
         </div>
       </section>
+
+      <TrainingContactBanner
+        group="seilfly"
+        name="Jon Vedum"
+        email="skolesjef.seil@drammenflyklubb.no"
+      />
 
       <section className="border-y border-black/10 bg-white/55">
         <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-black/10 px-5 sm:grid-cols-4 sm:divide-y-0 sm:px-8">

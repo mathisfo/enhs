@@ -17,13 +17,14 @@ const giftOptions = [
       "Akrobatikktur: NOK 4 000",
       "Tilpasses etter vær, kapasitet og ønsker",
     ],
-    href: "https://enhs.no/home/seilflyopplevelse/",
+    href: "/gave/seilfly/opplevelsestur",
     cta: "Les om seilflytur",
+    external: false,
   },
   {
     title: "Flyleksjon og pilot for en dag",
     eyebrow: "Motorfly via YouWish",
-    price: "Fra 1 600 kr",
+    price: "2 399 kr",
     duration: "Ca. 30 minutter",
     image: "/ln-dfm.jpg",
     alt: "Hangar ved Hokksund flyplass",
@@ -36,6 +37,7 @@ const giftOptions = [
     ],
     href: "https://youwish.no/opplevelser/provefly-et-motorfly",
     cta: "Kjøp motorflygave",
+    external: true,
   },
 ];
 
@@ -129,8 +131,8 @@ export default function GiftPage() {
                 </ul>
                 <a
                   href={option.href}
-                  target="_blank"
-                  rel="noreferrer"
+                  target={option.external ? "_blank" : undefined}
+                  rel={option.external ? "noreferrer" : undefined}
                   className="mt-8 inline-flex rounded-full bg-[#13251f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#273a33]"
                 >
                   {option.cta}

@@ -12,6 +12,7 @@ type HeaderLink = {
 const pilotLinks: HeaderLink[] = [
   { label: { nb: "Flyplassen", en: "The Airfield" }, href: "/flyplassen" },
   { label: { nb: "PPR", en: "PPR" }, href: "/ppr" },
+  { label: { nb: "Dokumenter", en: "Documents" }, href: "/dokumenter" },
 ];
 const subgroupLinks: HeaderLink[] = [
   { label: { nb: "Seilfly", en: "Gliding" }, href: "/seilfly" },

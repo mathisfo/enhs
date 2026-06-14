@@ -1,7 +1,7 @@
 import Image from "next/image";
 
-import { DataCard } from "@/app/_components/data-card";
 import { SiteHeader } from "@/app/_components/site-header";
+import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
 
 const highlights = [
   { label: "Skolefly", value: "Cessna 172SP" },
@@ -176,6 +176,12 @@ export default function MotorflyPage() {
         </div>
       </section>
 
+      <TrainingContactBanner
+        group="motorfly"
+        name="Oddvar Grøstad"
+        email="skolesjef.motor@drammenflyklubb.no"
+      />
+
       <section className="border-y border-black/10 bg-white/55">
         <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-black/10 px-5 sm:grid-cols-4 sm:divide-y-0 sm:px-8">
           {highlights.map((item) => (
@@ -236,28 +242,6 @@ export default function MotorflyPage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:py-24">
-        <div>
-          <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
-            Flyskolen
-          </p>
-          <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
-            Fra nysgjerrig prøvetime til strukturert opplæring.
-          </h2>
-          <p className="mt-6 leading-7 text-[#4f5a54]">
-            Det er en fordel å være ferdig med teorien og gjerne eksamen før den
-            praktiske delen starter, men tempo og progresjon avgjøres sammen med
-            den enkelte elev.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <DataCard label="Skolesjef" value="Oddvar Grøstad" />
-          <DataCard label="Instruktører" value="Kjell Øpstad / Mahmood Akbar" />
-          <DataCard label="Teori" value="Privatfly.no + støtteundervisning" />
-          <DataCard label="Praktisk flyging" value="Avtales med instruktør" />
         </div>
       </section>
 

@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import { DataCard } from "@/app/_components/data-card";
 import { SiteHeader } from "@/app/_components/site-header";
+import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
 
 const highlights = [
   { label: "Flytype", value: "WT9 Dynamic" },
@@ -59,31 +60,31 @@ const contacts = [
 
 const documents = [
   {
-    title: "Insurance",
+    title: "Forsikringspolise",
     meta: "Sport · 2026-05-12",
     description: "LN-YDM; Certificate og insurance (Europe)",
     href: "https://enhs.no/wp-content/uploads/2026/05/Drammen-Flyklubb-LN-YDM-forsikringspolise-kasko-12-mnd.-fra-13.-mai-2026.pdf",
   },
   {
-    title: "Permit",
+    title: "Flygetillatelse",
     meta: "Sport · 2026-05-05",
     description: "LN-YDM; Permit to fly",
     href: "https://enhs.no/wp-content/uploads/2026/05/LN-YDM-2026-05-05-142609-flygetillatelse.pdf",
   },
   {
-    title: "RadioLicense",
+    title: "Tillatelse til bruk av radioutstyr i luftfartøy",
     meta: "Sport · 2018-05-07",
     description: "LN-YDM; Aircraft Radio License",
     href: "https://enhs.no/wp-content/uploads/2025/06/LNYDM_AircraftRadioLicense.pdf",
   },
   {
-    title: "WeightBalance472",
+    title: "Vekt og balanse 472 kg",
     meta: "Sport · 2025-Sept",
     description: "LN-YDM; Weight & Balance No PAX. 472K",
     href: "https://enhs.no/wp-content/uploads/2025/09/202509_WB_LNYDM_NoPax.pdf",
   },
   {
-    title: "WeightBalanceWithPAX",
+    title: "Vekt og balanse med passasjerer",
     meta: "Sport · 2025-Sept",
     description: "LN-YDM; Weight & Balance With PAX",
     href: "https://enhs.no/wp-content/uploads/2025/09/202509_WB_LNYDM_WithPax.pdf",
@@ -91,7 +92,7 @@ const documents = [
   {
     title: "W&B Excel",
     meta: "Sport · 2025-Sept",
-    description: "LN-YDM; Weight & Balance Excel calculator",
+    description: "LN-YDM; Vekt & Balanse Excel kalkulator",
     href: "https://enhs.no/202509_wb_lnydm_prot_v1/",
   },
 ];
@@ -185,6 +186,12 @@ export default function SportsflyPage() {
           </div>
         </div>
       </section>
+
+      <TrainingContactBanner
+        group="sportsfly"
+        name="Vegard Halden"
+        email="skolesjef.sportsfly@drammenflyklubb.no"
+      />
 
       <section className="border-y border-black/10 bg-white/55">
         <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-black/10 px-5 sm:grid-cols-4 sm:divide-y-0 sm:px-8">

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { DataCard } from "@/app/_components/data-card";
+import { InstructionDocumentsTable } from "@/app/_components/instruction-documents";
 import { SiteHeader } from "@/app/_components/site-header";
 
 const quickFacts = [
@@ -60,14 +61,6 @@ const closures = [
   "1. juledag",
   "17. mai",
   "Første søndag i mai, juni, juli og august",
-];
-
-const documents = [
-  "Generelle bestemmelser for bruk av Hokksund flyplass",
-  "Flyplasskart og instrukser for plassforhold, orden og sikkerhet",
-  "Instruks for motorflyging fra Hokksund",
-  "Instruks for seilflyging fra ENHS",
-  "Instrukser for akroflyging, briefing, bakkesjefer og logger",
 ];
 
 export default function AirportPage() {
@@ -306,8 +299,8 @@ export default function AirportPage() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:py-24">
-        <div>
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+        <div className="max-w-3xl">
           <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
             Instrukser og dokumenter
           </p>
@@ -315,23 +308,8 @@ export default function AirportPage() {
             Sjekk alltid siste gjeldende dokument før flyging.
           </h2>
         </div>
-        <div className="rounded-lg border border-black/10 bg-white/70 p-6 sm:p-8">
-          <ul className="space-y-4 text-[#4f5a54]">
-            {documents.map((document) => (
-              <li key={document} className="flex gap-3">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c55f3b]" />
-                <span>{document}</span>
-              </li>
-            ))}
-          </ul>
-          <a
-            href="https://enhs.no/home/flyplassen/"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-8 inline-flex rounded-full bg-[#13251f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#273a33]"
-          >
-            Se full dokumentliste
-          </a>
+        <div className="mt-10">
+          <InstructionDocumentsTable />
         </div>
       </section>
     </main>
