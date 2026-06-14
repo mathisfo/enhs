@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { DataCard } from "@/app/_components/data-card";
 import { SiteHeader } from "@/app/_components/site-header";
@@ -28,8 +29,7 @@ const operatingData = [
     label: "Operasjonell status",
     value: "Åpen med advarsel / open with caution",
   },
-  { label: "Radio", value: "122.175 MHz, Hokksund Traffic" },
-  { label: "Ny frekvens fra 31.12.2025", value: "122.860 MHz, 8.33 kHz" },
+  { label: "Radio", value: "122.860 MHz, Hokksund Traffic" },
   { label: "Fuel", value: "UL91 og Mogas 98 etter avtale" },
   { label: "Landingsavgift", value: "NOK 100 inkl. 24 t parkering" },
   { label: "Betaling", value: "Konto 1638 08 74095, merk med flyregistrering" },
@@ -121,14 +121,12 @@ export default function AirportPage() {
             Intensjoner og landingsrunde meldes blindt på Hokksund Traffic.
             Flyplassen kan ha høy aktivitet med både motorfly og seilflyging.
           </p>
-          <a
-            href="https://enhs.no/home/flyplassen/"
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/ppr"
             className="mt-8 inline-flex rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#13251f] transition hover:bg-[#f0e8dc]"
           >
             Se gjeldende PPR-info
-          </a>
+          </Link>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

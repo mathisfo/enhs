@@ -1,9 +1,10 @@
 import Link from "next/link";
 
 import { SiteHeader } from "@/app/_components/site-header";
+import { T, type LocalizedString } from "@/i18n/i18n-provider";
 
 type Contact = {
-  role: string;
+  role: LocalizedString;
   name: string;
   email?: string;
   phone?: string;
@@ -11,19 +12,19 @@ type Contact = {
 
 const boardContacts: Contact[] = [
   {
-    role: "Styreleder",
+    role: { nb: "Styreleder", en: "Chair" },
     name: "Sondre Holmen",
   },
   {
-    role: "Medlem",
+    role: { nb: "Medlem", en: "Board Member" },
     name: "Mathias Fossum",
   },
   {
-    role: "Medlem",
+    role: { nb: "Medlem", en: "Board Member" },
     name: "Fredrik Øystese",
   },
   {
-    role: "Medlem",
+    role: { nb: "Medlem", en: "Board Member" },
     name: "Torbjørn Iversen",
   },
 ];
@@ -33,21 +34,31 @@ const boardEmail = "styret@drammenflyklubb.no";
 const contactGroups = [
   {
     title: "Seilflygruppa",
-    description:
-      "For spørsmål om seilflyaktivitet, skole, slep, acro og praktisk gjennomføring.",
+    translatedTitle: { nb: "Seilflygruppa", en: "Gliding Group" },
+    description: {
+      nb: "For spørsmål om seilflyaktivitet, skole, slep, acro og praktisk gjennomføring.",
+      en: "For questions about gliding activity, school, towing, aerobatics and practical arrangements.",
+    },
     href: "/seilfly",
     contacts: [
-      { role: "Leder", name: "Fredrik Øystese" },
-      { role: "Nestleder", name: "Mats Holen", phone: "+47 907 37 210" },
-      { role: "Slepsjef", name: "Vegard Halden" },
-      { role: "Acrosjef", name: "Vegard Halden" },
+      { role: { nb: "Leder", en: "Lead" }, name: "Fredrik Øystese" },
       {
-        role: "Kontakt oss",
+        role: { nb: "Nestleder", en: "Deputy Lead" },
+        name: "Mats Holen",
+        phone: "+47 907 37 210",
+      },
+      { role: { nb: "Slepsjef", en: "Tow Lead" }, name: "Vegard Halden" },
+      {
+        role: { nb: "Acrosjef", en: "Aerobatics Lead" },
+        name: "Vegard Halden",
+      },
+      {
+        role: { nb: "Kontakt oss", en: "Contact" },
         name: "Seilflygruppa",
         email: "seilfly.drammenflyklubb@gmail.com",
       },
       {
-        role: "Skolesjef",
+        role: { nb: "Skolesjef", en: "Head of Training" },
         name: "Jon Vedum",
         email: "skolesjef.seil@drammenflyklubb.no",
       },
@@ -55,23 +66,29 @@ const contactGroups = [
   },
   {
     title: "Sportsflygruppa",
-    description:
-      "For demotur, elevstart, tekniske spørsmål og sportsflydokumenter.",
+    translatedTitle: {
+      nb: "Sportsflygruppa",
+      en: "Light Sport Aircraft Group",
+    },
+    description: {
+      nb: "For demotur, elevstart, tekniske spørsmål og sportsflydokumenter.",
+      en: "For demo flights, student starts, technical questions and sports aircraft documents.",
+    },
     href: "/sportsfly",
     contacts: [
       {
-        role: "Leder Sportsflygruppa",
+        role: { nb: "Leder Sportsflygruppa", en: "Light Sport Aircraft Lead" },
         name: "Mathias Fossum",
         email: "leder.sportsfly@drammenflyklubb.no",
       },
       {
-        role: "Teknisk sjef",
+        role: { nb: "Teknisk sjef", en: "Technical Manager" },
         name: "Knut Egil Sundt",
         email: "kesundt@kestral.no",
         phone: "+47 911 76 388",
       },
       {
-        role: "Skolesjef",
+        role: { nb: "Skolesjef", en: "Head of Training" },
         name: "Vegard Halden",
         email: "skolesjef.sportsfly@drammenflyklubb.no",
         phone: "+47 932 03 700",
@@ -80,24 +97,35 @@ const contactGroups = [
   },
   {
     title: "Motorgruppa",
-    description:
-      "For prøvetime, motorflyskole, teoriundervisning og klubbflyging.",
+    translatedTitle: { nb: "Motorgruppa", en: "Powered Aircraft Group" },
+    description: {
+      nb: "For prøvetime, motorflyskole, teoriundervisning og klubbflyging.",
+      en: "For trial lessons, powered aircraft training, theory instruction and club flying.",
+    },
     href: "/motorfly",
     contacts: [
       {
-        role: "Leder Motorgruppa",
+        role: { nb: "Leder Motorgruppa", en: "Powered Aircraft Lead" },
         name: "Torbjørn Iversen",
         email: "leder.motor@drammenflyklubb.no",
         phone: "+47 957 44 825",
       },
       {
-        role: "Skolesjef",
+        role: { nb: "Skolesjef", en: "Head of Training" },
         name: "Oddvar Grøstad",
         email: "skolesjef.motor@drammenflyklubb.no",
         phone: "+47 913 21 237",
       },
-      { role: "Instruktør", name: "Kjell Øpstad", phone: "+47 900 47 833" },
-      { role: "Instruktør", name: "Mahmood Akbar", phone: "+47 977 87 622" },
+      {
+        role: { nb: "Instruktør", en: "Instructor" },
+        name: "Kjell Øpstad",
+        phone: "+47 900 47 833",
+      },
+      {
+        role: { nb: "Instruktør", en: "Instructor" },
+        name: "Mahmood Akbar",
+        phone: "+47 977 87 622",
+      },
     ],
   },
 ];
@@ -114,7 +142,7 @@ function ContactPerson({ contact }: { contact: Contact }) {
   return (
     <div className="border-t border-black/10 pt-4 first:border-t-0 first:pt-0">
       <p className="text-xs font-semibold tracking-[0.18em] text-[#6f7d72] uppercase">
-        {contact.role}
+        <T text={contact.role} />
       </p>
       <p className="mt-1 text-lg font-semibold text-[#19201d]">
         {contact.name}
@@ -149,17 +177,25 @@ export default function ContactPage() {
       <section className="mx-auto grid max-w-7xl gap-12 px-5 pt-12 pb-16 sm:px-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-end lg:pt-20 lg:pb-24">
         <div>
           <p className="mb-5 text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
-            Kontakt
+            <T text={{ nb: "Kontakt", en: "Contact" }} />
           </p>
           <h1 className="max-w-4xl text-5xl leading-[0.98] font-semibold sm:text-7xl lg:text-8xl">
-            Kontakt Drammen Flyklubb
+            <T
+              text={{
+                nb: "Kontakt Drammen Flyklubb",
+                en: "Contact Drammen Flyklubb",
+              }}
+            />
           </h1>
         </div>
         <div className="max-w-2xl lg:pb-2">
           <p className="text-lg leading-8 text-[#4f5a54]">
-            Her finner du kontaktpersoner for styret og undergruppene. Velg
-            gruppen som passer spørsmålet ditt best, så kommer du raskere til
-            riktig person.
+            <T
+              text={{
+                nb: "Her finner du kontaktpersoner for styret og undergruppene. Velg gruppen som passer spørsmålet ditt best, så kommer du raskere til riktig person.",
+                en: "Here you will find contacts for the board and the club groups. Choose the group that best matches your question so it reaches the right person faster.",
+              }}
+            />
           </p>
         </div>
       </section>
@@ -169,10 +205,15 @@ export default function ContactPage() {
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
-                Styret
+                <T text={{ nb: "Styret", en: "The Board" }} />
               </p>
               <h2 className="mt-4 text-3xl leading-tight font-semibold sm:text-4xl">
-                Kontaktpunkt for Drammen Flyklubb.
+                <T
+                  text={{
+                    nb: "Kontaktpunkt for Drammen Flyklubb.",
+                    en: "Contact point for Drammen Flyklubb.",
+                  }}
+                />
               </h2>
               <a
                 href={mailTo(boardEmail)}
@@ -184,11 +225,11 @@ export default function ContactPage() {
             <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {boardContacts.map((contact) => (
                 <div
-                  key={`${contact.role}-${contact.name}`}
+                  key={`${contact.role.nb}-${contact.name}`}
                   className="min-w-0 rounded-lg border border-white/12 bg-white/[0.04] p-5"
                 >
                   <p className="text-xs font-semibold tracking-[0.18em] text-white/45 uppercase">
-                    {contact.role}
+                    <T text={contact.role} />
                   </p>
                   <p className="mt-2 text-lg font-semibold">{contact.name}</p>
                 </div>
@@ -208,27 +249,32 @@ export default function ContactPage() {
               <div className="flex min-h-44 flex-col justify-between gap-5">
                 <div>
                   <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
-                    Undergruppe
+                    <T text={{ nb: "Undergruppe", en: "Group" }} />
                   </p>
                   <h2 className="mt-3 text-3xl leading-tight font-semibold">
-                    {group.title}
+                    <T text={group.translatedTitle} />
                   </h2>
                   <p className="mt-4 text-sm leading-6 text-[#4f5a54]">
-                    {group.description}
+                    <T text={group.description} />
                   </p>
                 </div>
                 <Link
                   href={group.href}
                   className="text-sm font-semibold text-[#13251f] underline-offset-4 hover:underline"
                 >
-                  Les mer om {group.title.toLowerCase()}
+                  <T
+                    text={{
+                      nb: `Les mer om ${group.title.toLowerCase()}`,
+                      en: `Read more about ${group.translatedTitle.en.toLowerCase()}`,
+                    }}
+                  />
                 </Link>
               </div>
 
               <div className="mt-6 space-y-4">
                 {group.contacts.map((contact) => (
                   <ContactPerson
-                    key={`${group.title}-${contact.role}-${contact.name}`}
+                    key={`${group.title}-${contact.role.nb}-${contact.name}`}
                     contact={contact}
                   />
                 ))}
