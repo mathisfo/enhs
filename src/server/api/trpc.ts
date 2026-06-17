@@ -131,3 +131,17 @@ export const protectedProcedure = t.procedure
       },
     });
   });
+
+/**
+ * Admin-only procedure
+ *
+ * Builds on `protectedProcedure` and additionally requires the signed-in user to
+ * have the ADMIN role. Use this for any mutation that should only be available in
+ * the admin panel.
+ */
+export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.session.user.role !== "ADMIN") {
+    throw new TRPCError({ code: "FORBIDDEN" });
+  }
+  return next({ ctx });
+});

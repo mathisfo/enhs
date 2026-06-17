@@ -27,6 +27,26 @@ model Post {
     @@index([name])
 }
 
+enum Role {
+    USER
+    ADMIN
+}
+
+// News items published by admins, shown in the Seilfly section.
+model News {
+    id        Int      @id @default(autoincrement())
+    title     String
+    content   String
+    published Boolean  @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    author   User   @relation(fields: [authorId], references: [id])
+    authorId String
+
+    @@index([published, createdAt])
+}
+
 // Necessary for Next auth
 model Account {
     id                       String  @id @default(cuid())
@@ -61,9 +81,12 @@ model User {
     email         String?   @unique
     emailVerified DateTime?
     image         String?
+    role          Role      @default(USER)
+    passwordHash  String?
     accounts      Account[]
     sessions      Session[]
     posts         Post[]
+    news          News[]
 }
 
 model VerificationToken {

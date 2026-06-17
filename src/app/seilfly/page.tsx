@@ -1,9 +1,11 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { DataCard } from "@/app/_components/data-card";
 import { PriceTable } from "@/app/_components/price-table";
 import { SiteHeader } from "@/app/_components/site-header";
 import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
+import { SeilflyNewsFeed } from "@/app/seilfly/_components/news-feed-paginated";
 
 const highlights = [
   { label: "Briefing lørdag", value: "09:00" },
@@ -162,6 +164,32 @@ export default function GlidingPage() {
         </div>
       </section>
 
+      <section
+        id="nyheter"
+        className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:pb-24"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
+              Siste nytt
+            </p>
+            <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
+              Nyheter fra seilflygruppa.
+            </h2>
+          </div>
+          <Link
+            href="/seilfly/nyheter"
+            className="w-fit rounded-full border border-[#13251f]/20 px-6 py-3 text-sm font-semibold transition hover:border-[#13251f]/50"
+          >
+            Se alle nyheter
+          </Link>
+        </div>
+
+        <div className="mt-10">
+          <SeilflyNewsFeed />
+        </div>
+      </section>
+
       <section className="mx-auto grid max-w-7xl gap-5 px-5 pb-16 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:pb-24">
         <div className="relative min-h-[420px] overflow-hidden rounded-lg bg-[#d8d4c9] shadow-sm lg:min-h-[540px]">
           <Image
@@ -181,7 +209,7 @@ export default function GlidingPage() {
             Kontakt Seilflygruppa
           </p>
           <h2 className="mt-4 text-3xl leading-tight font-semibold sm:text-4xl">
-            Snakk med riktig person fra første melding.
+            Kontakt seilflygruppa
           </h2>
           <div className="mt-6 grid gap-4">
             {contactPeople.map((contact) => (
