@@ -12,7 +12,12 @@ datasource db {
     // Further reading:
     // https://next-auth.js.org/adapters/prisma#create-the-prisma-schema
     // https://www.prisma.io/docs/reference/api-reference/prisma-schema-reference#string
-    url      = env("DATABASE_URL")
+    //
+    // `url` is the connection used by the app at runtime (pooled in prod, e.g. the
+    // Supabase transaction pooler). `directUrl` is used only by the Prisma CLI for
+    // migrations. Locally, with a plain Postgres container, both point at the same DB.
+    url       = env("DATABASE_URL")
+    directUrl = env("DIRECT_URL")
 }
 
 model Post {

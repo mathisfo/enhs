@@ -12,6 +12,10 @@ export const env = createEnv({
         ? z.string()
         : z.string().optional(),
     DATABASE_URL: z.string().url(),
+    // Direct (non-pooled) connection. Used only by the Prisma CLI for migrations,
+    // not by the app at runtime, so it's optional. Locally it equals DATABASE_URL;
+    // in prod it's the Supabase session pooler.
+    DIRECT_URL: z.string().url().optional(),
     // Used by `prisma/seed.ts` to bootstrap the first admin user. Optional so
     // builds/runtime don't require them; the seed script validates them itself.
     ADMIN_EMAIL: z.string().email().optional(),
@@ -38,6 +42,7 @@ export const env = createEnv({
   runtimeEnv: {
     AUTH_SECRET: process.env.AUTH_SECRET,
     DATABASE_URL: process.env.DATABASE_URL,
+    DIRECT_URL: process.env.DIRECT_URL,
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
     ADMIN_NAME: process.env.ADMIN_NAME,
