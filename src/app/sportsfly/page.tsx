@@ -1,8 +1,7 @@
 import Image from "next/image";
 
-import { DataCard } from "@/app/_components/data-card";
+import { PriceTable } from "@/app/_components/price-table";
 import { SiteHeader } from "@/app/_components/site-header";
-import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
 
 const highlights = [
   { label: "Flytype", value: "WT9 Dynamic" },
@@ -63,37 +62,58 @@ const documents = [
     title: "Forsikringspolise",
     meta: "Sport · 2026-05-12",
     description: "LN-YDM; Certificate og insurance (Europe)",
-    href: "https://enhs.no/wp-content/uploads/2026/05/Drammen-Flyklubb-LN-YDM-forsikringspolise-kasko-12-mnd.-fra-13.-mai-2026.pdf",
+    href: "/documents/ln-ydm-forsikringspolise.pdf",
   },
   {
     title: "Flygetillatelse",
     meta: "Sport · 2026-05-05",
     description: "LN-YDM; Permit to fly",
-    href: "https://enhs.no/wp-content/uploads/2026/05/LN-YDM-2026-05-05-142609-flygetillatelse.pdf",
+    href: "/documents/ln-ydm-flygetillatelse.pdf",
   },
   {
     title: "Tillatelse til bruk av radioutstyr i luftfartøy",
     meta: "Sport · 2018-05-07",
     description: "LN-YDM; Aircraft Radio License",
-    href: "https://enhs.no/wp-content/uploads/2025/06/LNYDM_AircraftRadioLicense.pdf",
+    href: "/documents/ln-ydm-radio-license.pdf",
   },
   {
     title: "Vekt og balanse 472 kg",
     meta: "Sport · 2025-Sept",
     description: "LN-YDM; Weight & Balance No PAX. 472K",
-    href: "https://enhs.no/wp-content/uploads/2025/09/202509_WB_LNYDM_NoPax.pdf",
+    href: "/documents/ln-ydm-wb-no-pax.pdf",
   },
   {
     title: "Vekt og balanse med passasjerer",
     meta: "Sport · 2025-Sept",
     description: "LN-YDM; Weight & Balance With PAX",
-    href: "https://enhs.no/wp-content/uploads/2025/09/202509_WB_LNYDM_WithPax.pdf",
+    href: "/documents/ln-ydm-wb-with-pax.pdf",
   },
   {
     title: "W&B Excel",
     meta: "Sport · 2025-Sept",
     description: "LN-YDM; Vekt & Balanse Excel kalkulator",
-    href: "https://enhs.no/202509_wb_lnydm_prot_v1/",
+    href: "/documents/ln-ydm-wb-kalkulator.xlsx",
+  },
+];
+
+const priceGroups = [
+  {
+    title: "Flyleie per tachotime",
+    rows: [
+      { activity: "Medlemspris", price: "1 050 kr" },
+      { activity: "Skolepris", price: "1 350 kr" },
+      { activity: "Uten årskort", price: "1 480 kr" },
+    ],
+  },
+  {
+    title: "Årskort",
+    rows: [
+      {
+        activity: "Årskort",
+        price: "6 000 kr",
+        note: "Gyldig i alle undergrupper.",
+      },
+    ],
   },
 ];
 
@@ -187,11 +207,20 @@ export default function SportsflyPage() {
         </div>
       </section>
 
-      <TrainingContactBanner
-        group="sportsfly"
-        name="Vegard Halden"
-        email="skolesjef.sportsfly@drammenflyklubb.no"
-      />
+      <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:pb-24">
+        <div className="rounded-lg bg-[#13251f] p-6 text-white sm:p-8">
+          <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
+            Utdannelse
+          </p>
+          <h2 className="mt-4 text-3xl leading-tight font-semibold sm:text-4xl">
+            Interessert i å starte utdannelse i sportsfly?
+          </h2>
+          <p className="mt-4 max-w-2xl leading-7 text-white/75">
+            Drammen Flyklubb tilbyr egen flyskole for sportsfly fra høsten 2027.
+            Mer informasjon om oppstart og påmelding kommer.
+          </p>
+        </div>
+      </section>
 
       <section className="border-y border-black/10 bg-white/55">
         <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-black/10 px-5 sm:grid-cols-4 sm:divide-y-0 sm:px-8">
@@ -253,25 +282,33 @@ export default function SportsflyPage() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:py-24">
-        <div>
-          <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
-            Opplæring og priser
-          </p>
-          <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
-            Demotur, elevstart og timepris etter avtale.
-          </h2>
-          <p className="mt-6 leading-7 text-[#4f5a54]">
-            Sportsflygruppen oppgir at flyet brukes med en timepris som dekker
-            alle utgifter inkludert fuel. Ta kontakt for gjeldende priser,
-            demotur eller påmelding som elevkandidat.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <DataCard label="Pris" value="Kontakt gruppa" />
-          <DataCard label="Demotur" value="Avtales med skolesjef" />
-          <DataCard label="Elevstart" value="Kontakt skolesjef" />
-          <DataCard label="Sikkerhet" value="NLF sportsfly" />
+      <section
+        id="priser"
+        className="bg-[#1c322a] px-5 py-16 text-white sm:px-8 lg:py-24"
+      >
+        <div className="mx-auto max-w-7xl">
+          <div className="max-w-3xl">
+            <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
+              Priser sportsfly
+            </p>
+            <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
+              Timepris per tachotime.
+            </h2>
+            <p className="mt-6 text-lg leading-8 text-white/70">
+              Timeprisen gjelder per tachotime. Demotur og elevstart avtales med
+              skolesjef.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            {priceGroups.map((group) => (
+              <PriceTable
+                key={group.title}
+                title={group.title}
+                rows={group.rows}
+              />
+            ))}
+          </div>
         </div>
       </section>
 
@@ -280,23 +317,13 @@ export default function SportsflyPage() {
         className="bg-[#13251f] px-5 py-16 text-white sm:px-8 lg:py-24"
       >
         <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-3xl">
-              <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
-                Dokumenter Sportsfly
-              </p>
-              <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
-                Dokumenter for LN-YDM og sportsflydrift.
-              </h2>
-            </div>
-            <a
-              href="https://enhs.no/home/sportdok/"
-              target="_blank"
-              rel="noreferrer"
-              className="w-fit rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#13251f] transition hover:bg-[#f0e8dc]"
-            >
-              Åpne dokumentoversikt
-            </a>
+          <div className="max-w-3xl">
+            <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
+              Dokumenter Sportsfly
+            </p>
+            <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
+              Dokumenter for LN-YDM og sportsflydrift.
+            </h2>
           </div>
 
           <div className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -324,24 +351,6 @@ export default function SportsflyPage() {
         </div>
       </section>
 
-      <section className="bg-white/55 px-5 py-12 sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
-              Klar for sportsflyging?
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">
-              Ta kontakt for demotur eller elevstart.
-            </h2>
-          </div>
-          <a
-            href="mailto:skolesjef.sportsfly@drammenflyklubb.no"
-            className="w-fit rounded-full bg-[#13251f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#273a33]"
-          >
-            Kontakt skolesjef
-          </a>
-        </div>
-      </section>
     </main>
   );
 }

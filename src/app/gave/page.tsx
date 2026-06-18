@@ -142,33 +142,6 @@ export default function GiftPage() {
           ))}
         </div>
       </section>
-
-      <section className="bg-[#13251f] px-5 py-16 text-white sm:px-8 lg:py-24">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-          <div>
-            <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
-              Slik fungerer det
-            </p>
-            <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
-              En enkel gave, planlagt rundt trygge forhold.
-            </h2>
-          </div>
-          <div className="grid gap-3">
-            {steps.map((step, index) => (
-              <div
-                key={step}
-                className="rounded-lg border border-white/12 bg-white/[0.04] p-5"
-              >
-                <p className="text-sm font-semibold text-white/45">
-                  0{index + 1}
-                </p>
-                <p className="mt-3 text-lg leading-7">{step}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <footer className="border-t border-black/10 bg-white/55 px-5 py-12 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div>

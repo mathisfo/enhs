@@ -24,8 +24,9 @@ const trainingPaths = [
   },
   {
     title: "Sportsflybevis",
-    subtitle: "Light Sport Aircraft",
+    subtitle: "Sportsflybevis",
     group: { nb: "Sportsfly", en: "Light Sport Aircraft" },
+    badge: { nb: "Kommer høst 2027", en: "Coming autumn 2027" },
     href: "/sportsfly",
     text: {
       nb: "Sportsflybevis er veien inn i moderne toseters sportsflyging. Klubben flyr WT9 Dynamic og tilbyr en effektiv inngang til pilotrollen med demotur, elevstart og videre trening i sportsflygruppa.",
@@ -35,7 +36,7 @@ const trainingPaths = [
   },
   {
     title: "PPL og LAPL(A)",
-    subtitle: "Powered Aircraft",
+    subtitle: "Private Pilot Licence | Light Aircraft Pilot Licence",
     group: { nb: "Motorfly", en: "Powered Aircraft" },
     href: "/motorfly",
     text: {
@@ -48,6 +49,7 @@ const trainingPaths = [
   title: string;
   subtitle: string;
   group: LocalizedString;
+  badge?: LocalizedString;
   href: string;
   text: LocalizedString;
   cta: LocalizedString;
@@ -209,9 +211,16 @@ export default function Home() {
               href={path.href}
               className="rounded-lg border border-black/10 bg-white/70 p-6 shadow-sm transition hover:-translate-y-1 hover:border-[#13251f]/35 hover:bg-white"
             >
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#6f7d72] uppercase">
-                <T text={path.group} />
-              </p>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-xs font-semibold tracking-[0.2em] text-[#6f7d72] uppercase">
+                  <T text={path.group} />
+                </p>
+                {path.badge && (
+                  <span className="shrink-0 rounded-full bg-[#c55f3b]/12 px-2.5 py-0.5 text-xs font-semibold text-[#9c3f1f]">
+                    <T text={path.badge} />
+                  </span>
+                )}
+              </div>
               <h3 className="mt-4 text-3xl leading-tight font-semibold">
                 {path.title}
               </h3>
