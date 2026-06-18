@@ -289,13 +289,11 @@ export function InstructionDocumentsTable() {
   return (
     <div className="overflow-hidden rounded-lg border border-black/10 bg-white/70 shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <thead className="bg-[#13251f] text-white">
             <tr>
               <th className="px-5 py-4 font-semibold">Betegnelse</th>
-              <th className="px-5 py-4 font-semibold">Grp</th>
               <th className="px-5 py-4 font-semibold">Rev.dato</th>
-              <th className="px-5 py-4 font-semibold">Format</th>
               <th className="px-5 py-4 font-semibold">Dokument</th>
               <th className="px-5 py-4 font-semibold">Beskrivelse</th>
               <th className="px-5 py-4 font-semibold">Lenke</th>
@@ -310,12 +308,8 @@ export function InstructionDocumentsTable() {
                 <td className="px-5 py-4 font-semibold text-[#19201d]">
                   {document.code}
                 </td>
-                <td className="px-5 py-4 text-[#4f5a54]">{document.group}</td>
                 <td className="px-5 py-4 whitespace-nowrap text-[#4f5a54]">
                   {document.revision}
-                </td>
-                <td className="px-5 py-4 text-[#4f5a54]">
-                  {getInstructionDocumentFormat(document)}
                 </td>
                 <td className="px-5 py-4 font-medium text-[#19201d]">
                   {document.title}
