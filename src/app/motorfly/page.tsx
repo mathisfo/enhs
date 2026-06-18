@@ -65,11 +65,11 @@ const contacts = [
 const documents = [
   {
     title: "Informasjon om flysertifikat og teorikurs 2026-2027",
-    href: "https://enhs.no/wp-content/uploads/2026/04/Informasjon-om-flysertifikat-og-teorikurs-2026-2027-ENHS.pdf",
+    href: "/documents/motorfly-flysertifikat-teorikurs-2026-2027.pdf",
   },
   {
     title: "Forelesningsplan PPL(A) og LAPL(A) 2026-2027",
-    href: "https://enhs.no/wp-content/uploads/2026/04/Forelesningsplan-PPLA-LAPLA-2026-2027-ENHS.pdf",
+    href: "/documents/motorfly-forelesningsplan-ppla-lapla-2026-2027.pdf",
   },
 ];
 

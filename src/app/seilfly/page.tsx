@@ -193,7 +193,7 @@ export default function GlidingPage() {
       <section className="mx-auto grid max-w-7xl gap-5 px-5 pb-16 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:pb-24">
         <div className="relative min-h-[420px] overflow-hidden rounded-lg bg-[#d8d4c9] shadow-sm lg:min-h-[540px]">
           <Image
-            src="https://enhs.no/wp-content/uploads/2024/04/DW-i-lufta.jpg"
+            src="/dw-i-lufta.jpg"
             alt="Seilfly i luften ved Drammen Flyklubb"
             fill
             priority
@@ -285,7 +285,7 @@ export default function GlidingPage() {
               </h2>
             </div>
             <a
-              href="https://enhs.no/wp-content/uploads/2026/04/Prisliste-DFK-Seil-2026.pdf"
+              href="/documents/prisliste-seil-2026.pdf"
               target="_blank"
               rel="noreferrer"
               className="w-fit rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#13251f] transition hover:bg-[#f0e8dc]"

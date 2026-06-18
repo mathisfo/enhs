@@ -10,7 +10,7 @@ import { AirfieldStatusBadge } from "./_components/airfield-status";
 const quickFacts = [
   { label: "ICAO", value: "ENHS" },
   { label: "Flyplass", value: "Hokksund flyplass" },
-  { label: "Høyde", value: "9 m / 30 ft" },
+  { label: "Høyde", value: "9 m / 30 ft AMSL" },
   { label: "Bruk", value: "VFR dagslys" },
 ];
 
@@ -256,14 +256,14 @@ export default async function AirportPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <a
-              href="https://enhs.no/wp-content/uploads/2021/03/202103_ENHS_Skydemon.jpg"
+              href="/enhs-skydemon-kart.jpg"
               target="_blank"
               rel="noreferrer"
               className="group overflow-hidden rounded-lg border border-white/12 bg-white/[0.04]"
             >
               <div className="relative min-h-[260px]">
                 <Image
-                  src="https://enhs.no/wp-content/uploads/2021/03/202103_ENHS_Skydemon.jpg"
+                  src="/enhs-skydemon-kart.jpg"
                   alt="Skydemon-kart for ENHS"
                   fill
                   sizes="(min-width: 1024px) 30vw, 100vw"
@@ -279,14 +279,14 @@ export default async function AirportPage() {
             </a>
 
             <a
-              href="https://enhs.no/wp-content/uploads/2020/05/innflygingskart20130425.jpg"
+              href="/enhs-innflygingskart.jpg"
               target="_blank"
               rel="noreferrer"
               className="group overflow-hidden rounded-lg border border-white/12 bg-white/[0.04]"
             >
               <div className="relative min-h-[260px]">
                 <Image
-                  src="https://enhs.no/wp-content/uploads/2020/05/innflygingskart20130425.jpg"
+                  src="/enhs-innflygingskart.jpg"
                   alt="Innflygingskart for Hokksund flyplass"
                   fill
                   sizes="(min-width: 1024px) 30vw, 100vw"

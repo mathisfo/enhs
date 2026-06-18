@@ -19,7 +19,7 @@ export const env = createEnv({
     // Used by `prisma/seed.ts` to bootstrap the first admin user. Optional so
     // builds/runtime don't require them; the seed script validates them itself.
     ADMIN_EMAIL: z.string().email().optional(),
-    ADMIN_PASSWORD: z.string().min(8).optional(),
+    ADMIN_PASSWORD: z.string().min(1).optional(),
     ADMIN_NAME: z.string().optional(),
     // MyWebLog objects & bookings API key (Bearer token) for the Flyparken page.
     // Optional so the rest of the app still runs if it's missing.

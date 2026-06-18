@@ -189,7 +189,7 @@ export const instructionDocuments: InstructionDocument[] = [
     title: "Flyplasskart Hokksund",
     description:
       "Kartgrunnlag for flyplassområdet, baner, hinder og relevante områder.",
-    href: "https://enhs.no/wp-content/uploads/2020/05/enhs_med_bakgrunn_t-1.jpg",
+    href: "/documents/li-19-01.jpg",
   },
   {
     code: "LI-23-01",

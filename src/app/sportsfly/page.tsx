@@ -157,7 +157,7 @@ export default function SportsflyPage() {
       <section className="mx-auto grid max-w-7xl gap-5 px-5 pb-16 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:pb-24">
         <div className="relative min-h-[420px] overflow-hidden rounded-lg bg-[#d8d4c9] shadow-sm lg:min-h-[540px]">
           <Image
-            src="https://enhs.no/wp-content/uploads/2021/03/Foto_2020_KnutEgilSundt_DSC_2120-scaled.jpg"
+            src="/sportsfly-wt9.jpg"
             alt="Sportsfly fra Drammen Flyklubb"
             fill
             priority
@@ -173,7 +173,7 @@ export default function SportsflyPage() {
             Kontakt Sportsflygruppa
           </p>
           <h2 className="mt-4 text-3xl leading-tight font-semibold sm:text-4xl">
-            Spør om demotur, elevstart, teknisk eller praktisk flyging.
+            Kom i kontakt med sportsflygruppa.
           </h2>
           <div className="mt-6 grid gap-4">
             {contacts.map((contact) => (

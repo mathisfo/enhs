@@ -8,7 +8,7 @@ const giftOptions = [
     eyebrow: "Direkte hos Drammen Flyklubb",
     price: "Fra 2 000 kr",
     duration: "Ca. 20 minutter i luften",
-    image: "https://enhs.no/wp-content/uploads/2024/04/DW-i-lufta.jpg",
+    image: "/dw-i-lufta.jpg",
     alt: "Seilfly fra Drammen Flyklubb i luften",
     description:
       "En rolig og luftig opplevelse der mottakeren får se Hokksund fra luften sammen med en erfaren instruktør. Underveis kan man få prøve å styre seilflyet selv.",
