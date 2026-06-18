@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/app/_components/site-header";
 import { T, type LocalizedString } from "@/i18n/i18n-provider";
+import { api } from "@/trpc/server";
 
 type Contact = {
   role: LocalizedString;
@@ -30,6 +31,15 @@ const boardContacts: Contact[] = [
 ];
 
 const boardEmail = "styret@drammenflyklubb.no";
+
+// Maps Enhetsregisteret role codes to localized labels; unknown codes fall back
+// to the registry's Norwegian description for both languages.
+const boardRoleLabels: Record<string, LocalizedString> = {
+  LEDE: { nb: "Styreleder", en: "Chair" },
+  NEST: { nb: "Nestleder", en: "Deputy Chair" },
+  MEDL: { nb: "Styremedlem", en: "Board Member" },
+  VARA: { nb: "Varamedlem", en: "Deputy Member" },
+};
 
 const contactGroups = [
   {
@@ -169,7 +179,24 @@ function ContactPerson({ contact }: { contact: Contact }) {
   );
 }
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  // Live board from Enhetsregisteret, falling back to the static list if the
+  // registry is unreachable.
+  const liveBoard = await api.org.board().catch(() => null);
+  const board =
+    liveBoard && liveBoard.length > 0
+      ? liveBoard.map((member) => ({
+          role: boardRoleLabels[member.roleCode] ?? {
+            nb: member.roleLabel,
+            en: member.roleLabel,
+          },
+          name: member.name,
+        }))
+      : boardContacts.map((contact) => ({
+          role: contact.role,
+          name: contact.name,
+        }));
+
   return (
     <main className="min-h-screen bg-[#f7f4ee] text-[#19201d]">
       <SiteHeader />
@@ -223,15 +250,15 @@ export default function ContactPage() {
               </a>
             </div>
             <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {boardContacts.map((contact) => (
+              {board.map((member) => (
                 <div
-                  key={`${contact.role.nb}-${contact.name}`}
+                  key={`${member.role.nb}-${member.name}`}
                   className="min-w-0 rounded-lg border border-white/12 bg-white/[0.04] p-5"
                 >
                   <p className="text-xs font-semibold tracking-[0.18em] text-white/45 uppercase">
-                    <T text={contact.role} />
+                    <T text={member.role} />
                   </p>
-                  <p className="mt-2 text-lg font-semibold">{contact.name}</p>
+                  <p className="mt-2 text-lg font-semibold">{member.name}</p>
                 </div>
               ))}
             </div>
