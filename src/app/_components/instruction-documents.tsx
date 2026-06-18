@@ -1,13 +1,26 @@
 import Link from "next/link";
 
-export const instructionDocuments = [
+/** A content node is either a plain point, or a point with an indented sub-list. */
+export type ContentNode = string | { text: string; children?: ContentNode[] };
+
+export type InstructionDocument = {
+  code: string;
+  group: string;
+  revision: string;
+  title: string;
+  description: string;
+  href: string;
+  content?: ContentNode[];
+};
+
+export const instructionDocuments: InstructionDocument[] = [
   {
     code: "Konsesjon",
     group: "LT",
     revision: "2018-07-16",
     title: "Konsesjonsvilkår Hokksund flyplass",
     description: "Formelle konsesjonsvilkår for drift av Hokksund flyplass.",
-    href: "https://enhs.no/wp-content/uploads/2020/05/konsesjon-ENHS-2018.pdf",
+    href: "/documents/konsesjon.pdf",
   },
   {
     code: "LI-01-08",
@@ -18,10 +31,55 @@ export const instructionDocuments = [
       "Overordnede regler og lokale bestemmelser for bruk av Hokksund flyplass.",
     href: "https://enhs.no/li-01",
     content: [
-      "Flyplassen drives av Drammen Flyklubb, og all virksomhet på eller ved flyplassen er underlagt klubbens bestemmelser.",
-      "Besøkende fly må innhente PPR før landing. Alle brukere skal kjenne lokale prosedyrer, instrukser og innflygingskart.",
-      "Flyplassen kan brukes i dagslys. Normal åpningstid er hverdager 08-20, lørdag 10-18 og søn-/helligdager 12-18, med særregler for enkelte avganger og landinger.",
-      "Flyplassen er stengt 1. juledag, 17. mai og første søndag i mai, juni, juli og august.",
+      "Hokksund Flyplass er etablert og blir drevet av Drammen Flyklubb.",
+      "All virksomhet på eller i tilknytning til flyplassen er underlagt Drammen Flyklubbs bestemmelser.",
+      "Flyplassen kan generelt benyttes av alle typer småfly som tilfredsstiller støynormene i henhold til BSL B 2-2.",
+      "For fly som ikke opereres av Drammen Flyklubb betales landingsavgift i henhold til særskilte bestemmelser.",
+      "Alle besøkende fly må innhente forhåndstillatelse før landing kan foretas (PPR).",
+      "All skoleflyging fra Hokksund Flyplass skal skje i regi av Drammen Flyklubbs flyskole.",
+      "Landingstrening kan kun foretas av klubbens fly eller fly med stasjoneringsavtale.",
+      "Parkering av fly på flyplassen skal godkjennes av Drammen Flyklubb og parkeringsavgift betales i henhold til særskilte bestemmelser.",
+      "Alle flybevegelser skal følge Drammen Flyklubbs prosedyrer og instrukser. Enhver som ønsker å benytte plassen plikter å gjøre seg kjent med disse.",
+      "Flybevegelser i luften i forbindelse med avgang og landing skal foregå i henhold til innflygingskart for Hokksund Flyplass. (Ref. Jeppesen Airfield Manual)",
+      "For å begrense støyproblemene skal unødig motorbruk og brå manøvrer i forbindelse med avgang og landing unngås.",
+      {
+        text: "Hokksund Flyplass kan ihht. konsesjon brukes i dagslys. Hokksund Flyplass er åpen i følgende tidsrom:",
+        children: [
+          "a) Hverdager kl 08:00 til kl 20:00",
+          "b) Lørdager kl. 10:00 til kl. 18:00",
+          "c) Søn- og helligdager fra kl 12:00 til kl 18:00.",
+        ],
+      },
+      {
+        text: "Ut over disse åpningstider gjelder følgende:",
+        children: [
+          {
+            text: "Flybevegelser før normal åpningstid:",
+            children: [
+              "Styret i Drammen flyklubb kan i enkelttilfeller tillate tidligere avganger i månedene mars, april og mai. Styret har delegert denne avgjørelsen til flyplassjef, assisterende flyplassjef og styrets leder.",
+            ],
+          },
+          {
+            text: "Flybevegelser etter normal åpningstid:",
+            children: [
+              {
+                text: "For motordrevne luftfartøy er enkeltstående avganger og landinger tilknyttet turflyging bort fra og tilbake til Hokksund Flyplass tillatt frem til kl 23:00 alle dager. Enkelstående avganger og landinger er definert som:",
+                children: [
+                  "1. Avgang og landing på Hokksund Flyplass utført av samme luftfartøy med minimum 1 times separasjon der flygingene utføres direkte til/fra Hokksund Flyplass meldepunkter, Mjøndalen, Fiskum og Skotselv, uten unødig opphold i flyplassens nærområde.",
+                  "2. Avgang fra Hokksund Flyplass for flyging til annen flyplass eller landing Hokksund Flyplass etter flyging fra annen flyplass.",
+                ],
+              },
+              "For seilfly er landing tillatt alle dager fram til kl 23:00.",
+            ],
+          },
+        ],
+      },
+      "Flyplassen er stengt: 1. juledag, 17. mai, 1. søndag i mai, juni, juli og august.",
+      "Ved sleping av seilfly skal de til enhver tid gjeldende bestemmelser og instrukser følges.",
+      "Generell dispensasjon fra ovennevnte regler gjelder for ambulanseflyging, ettersøkning ledet av politi eller lensmann, og militære flybevegelser.",
+      "Flyging med modellfly drevet med forbrenningsmotor er forbudt fra Hokksund Flyplass. Andre former for modellflyging er kun tillatt for medlemmer av Drammen Flyklubb, og skal drives på en slik måte at dette ikke sjenerer flyplassens naboer og den øvrige trafikk.",
+      "Ved brudd på ovennevnte regler iverksettes forføyninger i henhold til klubbens instrukser.",
+      "Disse bestemmelser revideres ihht. gjeldende konsesjon og regelverk.",
     ],
   },
   {
@@ -33,10 +91,13 @@ export const instructionDocuments = [
       "Instruks for kontroll av baneforhold, plassforhold og operativ egnethet.",
     href: "https://enhs.no/li-04",
     content: [
-      "Fartøysjef skal avklare om plassen har vært brukt samme dag før avgang. Hvis ikke, skal plassforhold inspiseres.",
-      "Kontroller at stripe/rullebane er fri for hindringer og har tilfredsstillende bæreevne, friksjon og rullemotstand.",
-      "Avvik som ikke kan utbedres straks meldes til flyplassjef eller stedfortreder.",
-      "Kontroller redningsutstyr, at uvedkommende ikke oppholder seg på området, og vinterstid antall uttrekkingsmuligheter for seilfly.",
+      "Enhver fartøysjef som ønsker å benytte Hokksund Flyplass må selv, før avgang, avklare om plassen har vært benyttet tidligere samme dag. Hvis han/hun ikke med sikkerhet kan fastslå at plassen har vært i bruk, skal følgende rutine for inspeksjon av plassforholdene gjennomføres:",
+      "Kontroller om stripen/rullebanen er fri for hindringer og at den har tilfredsstillende bæreevne, friksjon og rullemotstand. Avvik som ikke kan utbedres umiddelbart, meldes til flyplassjef eller denne stedfortreder omgående. (se telefonliste i klubbhuset).",
+      "Kontroller at redningsutstyr er inntakt.",
+      "Kontroller at uvedkommende ikke oppholder seg inne på området.",
+      "Ankommende fly som ønsker å benytte plassen til landing, må innhente nødvendige opplysninger og tillatelse til landing fra klubbens flyplassjef eller hans stedfortredere.",
+      "Om vinteren skal man spesielt kontrollere antall uttrekkingsmuligheter for seilfly. Er det få slike, skal antall seilfly i bruk reduseres, om nødvendig til ett fly av gangen.",
+      "All bruk av plassen uten at tilfredsstillende inspeksjon er foretatt, skjer på eget ansvar.",
     ],
   },
   {
@@ -48,11 +109,18 @@ export const instructionDocuments = [
       "Instruks for å ivareta orden, sikker ferdsel og trygg drift på flyplassen.",
     href: "https://enhs.no/li-05",
     content: [
-      "Publikum og ikke-flykyndige besøkende skal holdes adskilt fra flyoperative områder.",
-      "Kun flykyndig personell kan bevege seg innenfor gjerdet, på stripe, oppstillingsplass og ved hangarer; andre må følges av flykyndig person.",
-      "Adgangsrestriksjoner markeres med skilt ved porter og klubbhus, innkjøring-forbudt-skilt og fysisk sperring ved flyging.",
-      "Røyking og bruk av ild er forbudt på oppstillingsplass for fly og innen 20 meter fra fly og tankingsanlegg.",
+      "Publikum og andre ikke-fly-kyndige besøkende skal holdes separert fra flyoperative områder. Dette betyr at kun flykyndig personell kan bevege seg innenfor gjerdet – på stripe, oppstillingsplass og ved hangarene. Alle andre må kun entre dette området i følge med en flykyndig.",
+      {
+        text: "Publikum gjøres oppmerksom på adgangsrestriksjoner på følgende måte:",
+        children: [
+          "Det står skilt ved porter og ved klubbhus.",
+          "Det står et innkjøring forbudt skilt ved innkjøringsport til flyplassen, med underskilt: Innkjøring kun etter avtale.",
+          "På samme sted skal det utplasseres en kjegle midt i vegbanen, som fysisk skal hindre innkjøring. Denne skal settes på plass ved flyging.",
+        ],
+      },
+      "Røyking og all bruk av ild er forbudt på oppstillingsplass for fly, samt innenfor en avstand av 20 meter fra fly og tankingsanlegg.",
     ],
+
   },
   {
     code: "LI-06-01",
@@ -130,7 +198,7 @@ export const instructionDocuments = [
     title: "Fylling av fuel fra kanner og fat",
     description:
       "Instruks for fylling av fuel fra ikke-fast anlegg, kanner og fat.",
-    href: "https://enhs.no/wp-content/uploads/2024/11/L1-23-01-Instruks-for-fylling-av-fra-ikkefastanlegg.pdf",
+    href: "/documents/li-23-01.pdf",
   },
   {
     code: "LI-26-01",
@@ -138,7 +206,7 @@ export const instructionDocuments = [
     revision: "2025-06-08",
     title: "Fylling av 98 bensin",
     description: "Instruks for fylling av 98 bensin fra overflateanlegg.",
-    href: "https://enhs.no/wp-content/uploads/2025/06/LI26-1_Instruks-fylling-av-98-bensin-fra-overflateanlegg.pdf",
+    href: "/documents/li-26-01.pdf",
   },
   {
     code: "LI-02-03",
@@ -163,7 +231,7 @@ export const instructionDocuments = [
     title: "Seilflyging fra ENHS",
     description:
       "Instruks for seilflyaktivitet, organisering og gjennomføring fra Hokksund.",
-    href: "https://enhs.no/wp-content/uploads/2026/04/LI-03-01-Instruks-for-seilflyging-fra-Hokksund-flyplass-3.pdf",
+    href: "/documents/li-03-01.pdf",
   },
   {
     code: "LI-11-02",
@@ -172,7 +240,7 @@ export const instructionDocuments = [
     title: "Krav til fartøysjef",
     description:
       "Krav til fartøysjef ved bruk av Drammen Flyklubbs seilflymateriell.",
-    href: "https://enhs.no/wp-content/uploads/2025/04/LI-11-02-Krav-til-fartoysjef-ved-bruk-av-DFK_s-seilflymateriell.pdf",
+    href: "/documents/li-11-02.pdf",
   },
   {
     code: "LI-12-01",
@@ -181,7 +249,7 @@ export const instructionDocuments = [
     title: "Akroflyging i DFK",
     description:
       "Instruks for akroflyging, begrensninger og krav i seilflygruppa.",
-    href: "https://enhs.no/wp-content/uploads/2025/04/LI-12-01-Instruks-for-akroflygning-i-DFK.pdf",
+    href: "/documents/li-12-01.pdf",
   },
   {
     code: "LI-13-01",
@@ -190,7 +258,7 @@ export const instructionDocuments = [
     title: "Ansvarlig seilflyleder",
     description:
       "Instruks for ASL-rollen og ansvar ved organisert seilflyaktivitet.",
-    href: "https://enhs.no/wp-content/uploads/2025/04/LI-13-01-Instruks-for-ansvarlig-seilflyleder-ASL.pdf",
+    href: "/documents/li-13-01.pdf",
   },
   {
     code: "LI-14-01",
@@ -199,7 +267,7 @@ export const instructionDocuments = [
     title: "Bakkesjefer",
     description:
       "Instruks for bakkesjefens oppgaver, sikkerhet og flyt på bakken.",
-    href: "https://enhs.no/wp-content/uploads/2025/04/LI-14-01-Instruks-Bakkesjef-DFK.pdf",
+    href: "/documents/li-14-01.pdf",
   },
   {
     code: "LI-15-01",
@@ -208,7 +276,7 @@ export const instructionDocuments = [
     title: "Logger og fartøyjournaler",
     description:
       "Instruks for føring av logger, dokumentasjon og fartøyjournaler.",
-    href: "https://enhs.no/wp-content/uploads/2025/04/LI-15-01-Instruks-for-foring-av-logger-og-fartoyjournaler.pdf",
+    href: "/documents/li-15-01.pdf",
   },
   {
     code: "LI-17-02",
@@ -216,7 +284,7 @@ export const instructionDocuments = [
     revision: "2025-04-25",
     title: "Skadefond DFK/S",
     description: "Statutter for skadefondet i seilflygruppa.",
-    href: "https://enhs.no/wp-content/uploads/2025/04/LI-17-02-Statutter-for-skadefond-i-DFK_S.pdf",
+    href: "/documents/li-17-02.pdf",
   },
   {
     code: "LI-20-01",
@@ -240,7 +308,7 @@ export const instructionDocuments = [
     title: "Risikovurdering seilfly",
     description:
       "Risikovurdering av seilflyaktiviteten på Hokksund flyplass / ENHS.",
-    href: "https://enhs.no/wp-content/uploads/2022/06/LI-22-01_risikovurdering_av_seilflyaktiviteten_pa_hokksund_flyplass_enhs_19052021.pdf",
+    href: "/documents/li-22-01.pdf",
   },
   {
     code: "LI-24-01",
@@ -249,7 +317,7 @@ export const instructionDocuments = [
     title: "Daglig briefing",
     description:
       "Instruks for gjennomføring av daglig briefing ved seilflyaktivitet.",
-    href: "https://enhs.no/wp-content/uploads/2026/05/LI-24-01-Instruks-for-gjennomforing-av-daglig-briefing.pdf",
+    href: "/documents/li-24-01.pdf",
   },
   {
     code: "LI-25-01",
@@ -257,11 +325,9 @@ export const instructionDocuments = [
     revision: "2025-04-25",
     title: "Bruk av LN-YDS",
     description: "Instruks for bruk av LN-YDS i seilflygruppa.",
-    href: "https://enhs.no/wp-content/uploads/2025/04/LI-25-01-Instruks-for-bruk-av-LN-YDS.pdf",
+    href: "/documents/li-25-01.pdf",
   },
 ];
-
-export type InstructionDocument = (typeof instructionDocuments)[number];
 
 export function getInstructionDocumentId(document: InstructionDocument) {
   return document.code.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -318,12 +384,26 @@ export function InstructionDocumentsTable() {
                   {document.description}
                 </td>
                 <td className="px-5 py-4">
-                  <Link
-                    href={`/dokumenter/${getInstructionDocumentId(document)}`}
-                    className="inline-flex rounded-full bg-[#13251f] px-4 py-2 text-xs font-semibold whitespace-nowrap text-white transition hover:bg-[#273a33]"
-                  >
-                    Se detaljer
-                  </Link>
+                  {document.content ? (
+                    <Link
+                      href={`/dokumenter/${getInstructionDocumentId(document)}`}
+                      className="inline-flex rounded-full bg-[#13251f] px-4 py-2 text-xs font-semibold whitespace-nowrap text-white transition hover:bg-[#273a33]"
+                    >
+                      Se detaljer
+                    </Link>
+                  ) : (
+                    <a
+                      href={document.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex rounded-full bg-[#13251f] px-4 py-2 text-xs font-semibold whitespace-nowrap text-white transition hover:bg-[#273a33]"
+                    >
+                      Åpne{" "}
+                      {getInstructionDocumentFormat(document) === "PDF"
+                        ? "PDF"
+                        : "dokument"}
+                    </a>
+                  )}
                 </td>
               </tr>
             ))}
