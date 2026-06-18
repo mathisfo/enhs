@@ -4,6 +4,8 @@ import Link from "next/link";
 import { DataCard } from "@/app/_components/data-card";
 import { InstructionDocumentsTable } from "@/app/_components/instruction-documents";
 import { SiteHeader } from "@/app/_components/site-header";
+import { api } from "@/trpc/server";
+import { AirfieldStatusBadge } from "./_components/airfield-status";
 
 const quickFacts = [
   { label: "ICAO", value: "ENHS" },
@@ -63,7 +65,9 @@ const closures = [
   "Første søndag i mai, juni, juli og august",
 ];
 
-export default function AirportPage() {
+export default async function AirportPage() {
+  const airfield = await api.fleet.airfieldStatus().catch(() => null);
+
   return (
     <main className="min-h-screen bg-[#f7f4ee] text-[#19201d]">
       <SiteHeader />
@@ -76,6 +80,7 @@ export default function AirportPage() {
           <h1 className="max-w-4xl text-5xl leading-[0.98] font-semibold sm:text-7xl lg:text-8xl">
             Flyplassen
           </h1>
+          <AirfieldStatusBadge status={airfield?.status ?? null} />
         </div>
         <div className="max-w-2xl lg:pb-2">
           <p className="text-lg leading-8 text-[#4f5a54]">
@@ -108,7 +113,7 @@ export default function AirportPage() {
             Viktig før ankomst
           </p>
           <h2 className="mt-4 text-3xl leading-tight font-semibold sm:text-4xl">
-            PPR er påkrevd, og plassen er åpen med advarsel.
+            PPR er påkrevd, kontakt flyplassjef.
           </h2>
           <p className="mt-5 leading-7 text-white/75">
             Intensjoner og landingsrunde meldes blindt på Hokksund Traffic.

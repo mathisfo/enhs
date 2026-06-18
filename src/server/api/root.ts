@@ -1,3 +1,4 @@
+import { fleetRouter } from "@/server/api/routers/fleet";
 import { newsRouter } from "@/server/api/routers/news";
 import { postRouter } from "@/server/api/routers/post";
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
@@ -10,6 +11,7 @@ import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 export const appRouter = createTRPCRouter({
   post: postRouter,
   news: newsRouter,
+  fleet: fleetRouter,
 });
 
 // export type definition of API

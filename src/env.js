@@ -21,6 +21,9 @@ export const env = createEnv({
     ADMIN_EMAIL: z.string().email().optional(),
     ADMIN_PASSWORD: z.string().min(8).optional(),
     ADMIN_NAME: z.string().optional(),
+    // MyWebLog objects & bookings API key (Bearer token) for the Flyparken page.
+    // Optional so the rest of the app still runs if it's missing.
+    MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY: z.string().optional(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -46,6 +49,8 @@ export const env = createEnv({
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
     ADMIN_NAME: process.env.ADMIN_NAME,
+    MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY:
+      process.env.MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY,
     NODE_ENV: process.env.NODE_ENV,
   },
   /**
