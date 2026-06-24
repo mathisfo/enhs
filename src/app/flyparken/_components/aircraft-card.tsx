@@ -31,9 +31,12 @@ export const STATUS_CONFIG: Record<
 const AIRCRAFT_PHOTOS: Record<string, string> = {
   "LN-ACF": "/ln-acf.jpg",
   "LN-DFM": "/ln-dfm.jpg",
+  "LN-GCJ": "/ln-gcj.jpg",
+  "LN-GGV": "/ln-ggv.jpg",
   "LN-GHC": "/ln-ghc.jpeg",
   "LN-YDM": "/ln-ydm.JPG",
   "LN-YDS": "/ln-yds.jpg",
+  "LN-GCM": "/ln-gcm.jpg",
 };
 
 function PlaneGlyph({ className }: { className?: string }) {

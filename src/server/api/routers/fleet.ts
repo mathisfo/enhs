@@ -9,6 +9,9 @@ const MYWEBLOG_STATUS_URL = "https://api.myweblog.se/main/v4/objects/status/";
 /** MyWebLog registration for Hokksund flyplass (the airfield object). */
 const AIRFIELD_REGISTRATION = "ENHS";
 
+/** Registrations to hide from the fleet (e.g. aircraft no longer in the club). */
+const EXCLUDED_REGISTRATIONS = new Set(["LN-GUD"]);
+
 const responseSchema = z.object({
   objects_status: z.array(
     z.object({
@@ -102,6 +105,7 @@ export const fleetRouter = createTRPCRouter({
     // bookable activities and buildings that MyWebLog also returns.
     for (const object of objects) {
       if (!object.registration.startsWith("LN-")) continue;
+      if (EXCLUDED_REGISTRATIONS.has(object.registration)) continue;
 
       sections[toSection(object.registration)].push({
         id: object.id,
