@@ -160,6 +160,12 @@ export default function GlidingPage() {
             >
               Kontakt Seilflygruppa
             </a>
+            <Link
+              href="/booking"
+              className="rounded-full border border-[#13251f]/20 px-6 py-3 text-[#19201d] transition hover:border-[#13251f]/50"
+            >
+              Book opplevelsestur
+            </Link>
           </div>
         </div>
       </section>

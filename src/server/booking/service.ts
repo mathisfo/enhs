@@ -1,0 +1,1437 @@
+import { randomBytes } from "node:crypto";
+
+import {
+  canCustomerCancel,
+  EXPERIENCES,
+  type ExperienceTypeKey,
+  isWithinBookingWindow,
+  MAX_PASSENGER_WEIGHT_KG,
+  PAYMENT_HOLD_MINUTES,
+} from "@/lib/booking/config";
+import {
+  formatOsloDateTime,
+  osloDateKey,
+  osloToUtc,
+} from "@/lib/booking/oslo-time";
+import { absoluteUrl } from "@/server/app-url";
+import { db } from "@/server/db";
+import { getPaymentProvider } from "@/server/payments";
+import { type PaymentSnapshot, toMsisdn } from "@/server/payments/vipps";
+import {
+  type Booking,
+  type BookingSlot,
+  type CancellationReason,
+  type Prisma,
+} from "../../../generated/prisma";
+import {
+  cancellationLabel,
+  describeBookingForPilot,
+  emailBookingCancelled,
+  emailBookingCompleted,
+  emailBookingConfirmed,
+  emailBookingMoved,
+  emailBookingReminder,
+  emailManageLinks,
+  emailPilotUpdate,
+} from "./emails";
+import {
+  createManageToken,
+  parseManageToken,
+  verifyManageToken,
+} from "./token";
+
+export type BookingErrorCode =
+  | "BAD_REQUEST"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "FORBIDDEN"
+  | "PRECONDITION_FAILED"
+  | "INTERNAL_SERVER_ERROR";
+
+/** Domain error with a user-facing Norwegian message. */
+export class BookingError extends Error {
+  constructor(
+    readonly code: BookingErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = "BookingError";
+  }
+}
+
+type Tx = Prisma.TransactionClient;
+type BookingWithSlot = Booking & { slot: BookingSlot };
+
+const MS_PER_MINUTE = 60_000;
+
+/** Bookings that occupy a seat: paid, or unpaid but still within the hold. */
+function seatTakenWhere(now: Date): Prisma.BookingWhereInput {
+  return {
+    OR: [
+      { status: { in: ["CONFIRMED", "COMPLETED"] } },
+      { status: "PENDING_PAYMENT", holdExpiresAt: { gt: now } },
+    ],
+  };
+}
+
+async function lockSlot(tx: Tx, slotId: string) {
+  await tx.$queryRaw`SELECT id FROM "BookingSlot" WHERE id = ${slotId} FOR UPDATE`;
+  const slot = await tx.bookingSlot.findUnique({ where: { id: slotId } });
+  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke tidspunktet.");
+  return slot;
+}
+
+async function addEvent(
+  client: Tx | typeof db,
+  bookingId: string,
+  type: string,
+  message: string,
+  actor?: string | null,
+) {
+  await client.bookingEvent.create({
+    data: { bookingId, type, message, actor: actor ?? null },
+  });
+}
+
+function newReference(startsAt: Date): string {
+  const date = osloDateKey(startsAt).replaceAll("-", "");
+  return `enhs-${date}-${randomBytes(5).toString("hex")}`;
+}
+
+function tokenFor(b: Pick<Booking, "id" | "tokenVersion">) {
+  return createManageToken(b.id, b.tokenVersion);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// ---------------------------------------------------------------------------
+// Pilot notifications
+// ---------------------------------------------------------------------------
+
+async function pilotDaySlots(pilotEmail: string, date: Date) {
+  const dayStart = osloToUtc(osloDateKey(date), "00:00");
+  const dayEnd = new Date(dayStart.getTime() + 36 * 60 * MS_PER_MINUTE);
+  const slots = await db.bookingSlot.findMany({
+    where: {
+      dutyPilotEmail: { equals: pilotEmail, mode: "insensitive" },
+      startsAt: { gte: dayStart, lt: dayEnd },
+    },
+    include: { bookings: { orderBy: { createdAt: "asc" } } },
+    orderBy: { startsAt: "asc" },
+  });
+  const key = osloDateKey(date);
+  return slots.filter((s) => osloDateKey(s.startsAt) === key);
+}
+
+export async function notifyPilot(
+  slot: Pick<BookingSlot, "dutyPilotEmail" | "dutyPilotName" | "startsAt">,
+  headline: string,
+  details?: string,
+) {
+  return emailPilotUpdate({
+    pilotEmail: slot.dutyPilotEmail,
+    pilotName: slot.dutyPilotName,
+    date: slot.startsAt,
+    headline,
+    details,
+    daySlots: await pilotDaySlots(slot.dutyPilotEmail, slot.startsAt),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Public: availability and booking creation
+// ---------------------------------------------------------------------------
+
+export async function listAvailability(from: Date, to: Date, now = new Date()) {
+  const slots = await db.bookingSlot.findMany({
+    where: {
+      status: "OPEN",
+      startsAt: { gte: from, lt: to },
+    },
+    include: {
+      _count: { select: { bookings: { where: seatTakenWhere(now) } } },
+    },
+    orderBy: { startsAt: "asc" },
+  });
+  return slots.map((s) => {
+    const remaining = Math.max(0, s.capacity - s._count.bookings);
+    return {
+      id: s.id,
+      startsAt: s.startsAt,
+      durationMinutes: s.durationMinutes,
+      capacity: s.capacity,
+      remaining,
+      allowAerobatic: s.allowAerobatic,
+      publicNote: s.publicNote,
+      bookable:
+        s.bookingOpen &&
+        remaining > 0 &&
+        isWithinBookingWindow(s.startsAt, now),
+    };
+  });
+}
+
+export type CreateBookingInput = {
+  slotId: string;
+  experienceType: ExperienceTypeKey;
+  contactName: string;
+  email: string;
+  phone: string;
+  passengerName: string;
+  passengerWeightKg: number;
+  comment?: string | null;
+  acceptTerms: boolean;
+};
+
+export async function createBooking(input: CreateBookingInput) {
+  if (!input.acceptTerms) {
+    throw new BookingError("BAD_REQUEST", "Du må godta vilkårene.");
+  }
+  if (input.passengerWeightKg > MAX_PASSENGER_WEIGHT_KG) {
+    throw new BookingError(
+      "BAD_REQUEST",
+      `Maks vekt for passasjer er ${MAX_PASSENGER_WEIGHT_KG} kg.`,
+    );
+  }
+  const now = new Date();
+  const experience = EXPERIENCES[input.experienceType];
+
+  const booking = await db.$transaction(async (tx) => {
+    const slot = await lockSlot(tx, input.slotId);
+    if (slot.status !== "OPEN" || !slot.bookingOpen) {
+      throw new BookingError(
+        "CONFLICT",
+        "Tidspunktet er ikke lenger åpent for booking.",
+      );
+    }
+    if (!isWithinBookingWindow(slot.startsAt, now)) {
+      throw new BookingError(
+        "CONFLICT",
+        "Det er for sent å booke dette tidspunktet.",
+      );
+    }
+    if (input.experienceType === "AEROBATIC" && !slot.allowAerobatic) {
+      throw new BookingError(
+        "BAD_REQUEST",
+        "Akrobatikk er ikke tilgjengelig på dette tidspunktet.",
+      );
+    }
+    const taken = await tx.booking.count({
+      where: { slotId: slot.id, ...seatTakenWhere(now) },
+    });
+    if (taken >= slot.capacity) {
+      throw new BookingError(
+        "CONFLICT",
+        "Tidspunktet er dessverre fullbooket.",
+      );
+    }
+    const created = await tx.booking.create({
+      data: {
+        slotId: slot.id,
+        reference: newReference(slot.startsAt),
+        experienceType: input.experienceType,
+        priceOre: experience.priceOre,
+        contactName: input.contactName.trim(),
+        email: input.email.trim().toLowerCase(),
+        phone: input.phone.trim(),
+        passengerName: input.passengerName.trim(),
+        passengerWeightKg: input.passengerWeightKg,
+        comment: input.comment?.trim() ?? null,
+        termsAcceptedAt: now,
+        holdExpiresAt: new Date(
+          now.getTime() + PAYMENT_HOLD_MINUTES * MS_PER_MINUTE,
+        ),
+        paymentState: "CREATED",
+      },
+      include: { slot: true },
+    });
+    await addEvent(
+      tx,
+      created.id,
+      "CREATED",
+      "Booking opprettet, venter på Vipps-betaling.",
+      "kunde",
+    );
+    return created;
+  });
+
+  const token = tokenFor(booking);
+  try {
+    const { redirectUrl } = await getPaymentProvider().createPayment({
+      reference: booking.reference,
+      amountOre: booking.priceOre,
+      description: `${experience.label} ${formatOsloDateTime(booking.slot.startsAt)}`,
+      returnUrl: absoluteUrl(
+        `/booking/administrer?token=${encodeURIComponent(token)}&fra=vipps`,
+      ),
+      phoneNumber: toMsisdn(booking.phone),
+    });
+    await db.booking.update({
+      where: { id: booking.id },
+      data: { vippsRedirectUrl: redirectUrl },
+    });
+    return { bookingId: booking.id, token, redirectUrl };
+  } catch (error) {
+    await db.booking.update({
+      where: { id: booking.id },
+      data: { status: "PAYMENT_FAILED", paymentError: errorMessage(error) },
+    });
+    await addEvent(
+      db,
+      booking.id,
+      "PAYMENT_ERROR",
+      `Kunne ikke starte Vipps-betaling: ${errorMessage(error)}`,
+    );
+    throw new BookingError(
+      "INTERNAL_SERVER_ERROR",
+      "Vi fikk ikke startet betalingen i Vipps. Prøv igjen om litt.",
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Payment synchronisation (webhook, return page, cron and admin)
+// ---------------------------------------------------------------------------
+
+function amountsFrom(snap: PaymentSnapshot) {
+  return {
+    paymentState: snap.state,
+    authorizedOre: snap.authorizedOre,
+    capturedOre: snap.capturedOre,
+    refundedOre: snap.refundedOre,
+    cancelledOre: snap.cancelledOre,
+    captureGuaranteedUntil: snap.captureGuaranteedUntil,
+  };
+}
+
+/**
+ * Reads the payment from Vipps and moves the booking forward. Idempotent and
+ * safe to call concurrently: status transitions are guarded by conditional
+ * updates so side effects (e-mails) happen exactly once.
+ */
+const lastSyncAt = new Map<string, number>();
+
+export async function syncPayment(
+  reference: string,
+  opts: { strict?: boolean; minIntervalMs?: number } = {},
+) {
+  const booking = await db.booking.findUnique({
+    where: { reference },
+    include: { slot: true },
+  });
+  if (!booking) return null;
+
+  // Throttles public polling so one visitor cannot hammer the Vipps API.
+  if (opts.minIntervalMs) {
+    const last = lastSyncAt.get(reference) ?? 0;
+    if (Date.now() - last < opts.minIntervalMs) return booking;
+    lastSyncAt.set(reference, Date.now());
+    if (lastSyncAt.size > 5000) lastSyncAt.clear();
+  }
+
+  let snap: PaymentSnapshot;
+  try {
+    snap = await getPaymentProvider().getPayment(reference);
+  } catch (error) {
+    console.error(`[booking] could not fetch payment ${reference}`, error);
+    if (opts.strict) {
+      throw new BookingError(
+        "INTERNAL_SERVER_ERROR",
+        `Kunne ikke hente betalingen fra Vipps: ${errorMessage(error)}`,
+      );
+    }
+    return booking;
+  }
+
+  await db.booking.update({
+    where: { id: booking.id },
+    data: amountsFrom(snap),
+  });
+
+  const awaitingPayment =
+    booking.status === "PENDING_PAYMENT" || booking.status === "PAYMENT_FAILED";
+
+  if (awaitingPayment && snap.state === "AUTHORIZED") {
+    await confirmAuthorizedBooking(booking.id);
+  } else if (
+    booking.status === "PENDING_PAYMENT" &&
+    (snap.state === "ABORTED" ||
+      snap.state === "EXPIRED" ||
+      snap.state === "TERMINATED")
+  ) {
+    const { count } = await db.booking.updateMany({
+      where: { id: booking.id, status: "PENDING_PAYMENT" },
+      data: { status: "PAYMENT_FAILED" },
+    });
+    if (count) {
+      const label = {
+        ABORTED: "avbrutt av kunden",
+        EXPIRED: "utløpt",
+        TERMINATED: "avsluttet",
+      }[snap.state];
+      await addEvent(
+        db,
+        booking.id,
+        "PAYMENT_FAILED",
+        `Vipps-betalingen ble ${label}.`,
+        "vipps",
+      );
+    }
+  }
+
+  return db.booking.findUnique({
+    where: { id: booking.id },
+    include: { slot: true },
+  });
+}
+
+async function confirmAuthorizedBooking(bookingId: string) {
+  const now = new Date();
+  const awaiting = {
+    status: { in: ["PENDING_PAYMENT", "PAYMENT_FAILED"] },
+  } satisfies Prisma.BookingWhereInput;
+  const outcome = await db.$transaction(async (tx) => {
+    const { slotId } = await tx.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      select: { slotId: true },
+    });
+    const slot = await lockSlot(tx, slotId);
+    // Status is re-checked after taking the lock, and every write below is
+    // conditional, so concurrent confirmations/cancellations cannot overwrite
+    // each other.
+    const current = await tx.booking.findFirst({
+      where: { id: bookingId, ...awaiting },
+      select: { id: true },
+    });
+    if (!current) return "noop" as const;
+    const others = await tx.booking.count({
+      where: {
+        slotId: slot.id,
+        id: { not: bookingId },
+        ...seatTakenWhere(now),
+      },
+    });
+    const hasRoom = slot.status === "OPEN" && others < slot.capacity;
+    if (!hasRoom) {
+      const { count } = await tx.booking.updateMany({
+        where: { id: bookingId, ...awaiting },
+        data: {
+          status: "CANCELLED",
+          cancelledAt: now,
+          cancellationReason: "OVERBOOKED",
+        },
+      });
+      if (!count) return "noop" as const;
+      await addEvent(
+        tx,
+        bookingId,
+        "CANCELLED",
+        "Betaling godkjent etter at tidspunktet ble tatt/stengt – kanselleres automatisk.",
+        "system",
+      );
+      return "overbooked" as const;
+    }
+    const { count } = await tx.booking.updateMany({
+      where: { id: bookingId, ...awaiting },
+      data: { status: "CONFIRMED", confirmedAt: now, paymentError: null },
+    });
+    if (!count) return "noop" as const;
+    await addEvent(
+      tx,
+      bookingId,
+      "CONFIRMED",
+      "Betaling reservert i Vipps. Booking bekreftet.",
+      "vipps",
+    );
+    return "confirmed" as const;
+  });
+
+  if (outcome === "noop") return;
+  const booking = await db.booking.findUniqueOrThrow({
+    where: { id: bookingId },
+    include: { slot: true },
+  });
+
+  if (outcome === "overbooked") {
+    await releaseFunds(booking, "system");
+    await emailBookingCancelled(booking, "OVERBOOKED");
+    return;
+  }
+
+  await emailBookingConfirmed(booking, tokenFor(booking));
+  await notifyPilot(
+    booking.slot,
+    `Ny booking ${formatOsloDateTime(booking.slot.startsAt)}`,
+    describeBookingForPilot(booking),
+  );
+}
+
+/**
+ * Gives all money back to the customer: cancels what is only reserved and
+ * refunds what has been captured. Records an error on the booking instead of
+ * throwing so the admin can retry from the dashboard.
+ */
+export async function releaseFunds(booking: Booking, actor: string) {
+  const provider = getPaymentProvider();
+  try {
+    const snap = await provider.getPayment(booking.reference);
+    if (snap.state === "CREATED") {
+      await provider.cancel(booking.reference);
+    } else if (snap.state === "AUTHORIZED") {
+      const toRefund = snap.capturedOre - snap.refundedOre;
+      const reserved =
+        snap.authorizedOre - snap.capturedOre - snap.cancelledOre;
+      if (toRefund > 0) await provider.refund(booking.reference, toRefund);
+      if (reserved > 0) await provider.cancel(booking.reference);
+    }
+    const after = await provider.getPayment(booking.reference);
+    await db.booking.update({
+      where: { id: booking.id },
+      data: { ...amountsFrom(after), paymentError: null },
+    });
+    const returned = after.refundedOre + after.cancelledOre;
+    if (returned > 0) {
+      await addEvent(
+        db,
+        booking.id,
+        "REFUNDED",
+        `Frigitt/refundert ${returned / 100} kr i Vipps.`,
+        actor,
+      );
+    }
+    return true;
+  } catch (error) {
+    await db.booking.update({
+      where: { id: booking.id },
+      data: { paymentError: `Refusjon feilet: ${errorMessage(error)}` },
+    });
+    await addEvent(
+      db,
+      booking.id,
+      "REFUND_FAILED",
+      `Refusjon/frigjøring feilet: ${errorMessage(error)}`,
+      actor,
+    );
+    return false;
+  }
+}
+
+/** Captures the reserved amount once the flight has been carried out. */
+async function captureBooking(booking: BookingWithSlot, actor: string) {
+  const provider = getPaymentProvider();
+  try {
+    const remaining = booking.priceOre - booking.capturedOre;
+    if (remaining > 0) await provider.capture(booking.reference, remaining);
+    const snap = await provider.getPayment(booking.reference);
+    const { count } = await db.booking.updateMany({
+      where: { id: booking.id, status: "CONFIRMED" },
+      data: {
+        ...amountsFrom(snap),
+        status: "COMPLETED",
+        completedAt: new Date(),
+        paymentError: null,
+      },
+    });
+    if (count) {
+      await addEvent(
+        db,
+        booking.id,
+        "COMPLETED",
+        `Tur gjennomført. ${snap.capturedOre / 100} kr trukket i Vipps.`,
+        actor,
+      );
+      await emailBookingCompleted(booking);
+    }
+    return true;
+  } catch (error) {
+    await db.booking.update({
+      where: { id: booking.id },
+      data: { paymentError: `Trekk feilet: ${errorMessage(error)}` },
+    });
+    await addEvent(
+      db,
+      booking.id,
+      "CAPTURE_FAILED",
+      `Trekk i Vipps feilet: ${errorMessage(error)}`,
+      actor,
+    );
+    return false;
+  }
+}
+
+/** Marks a booking cancelled, returns the money and notifies the parties. */
+async function cancelBookingInternal(opts: {
+  bookingId: string;
+  reason: CancellationReason;
+  note?: string | null;
+  actor: string;
+  allowedStatuses: Booking["status"][];
+  notifyPilot: boolean;
+}) {
+  const { count } = await db.booking.updateMany({
+    where: { id: opts.bookingId, status: { in: opts.allowedStatuses } },
+    data: {
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+      cancellationReason: opts.reason,
+      cancellationNote: opts.note ?? null,
+    },
+  });
+  if (!count) {
+    throw new BookingError(
+      "CONFLICT",
+      "Bookingen kan ikke avlyses i nåværende status.",
+    );
+  }
+  const booking = await db.booking.findUniqueOrThrow({
+    where: { id: opts.bookingId },
+    include: { slot: true },
+  });
+  await addEvent(
+    db,
+    booking.id,
+    "CANCELLED",
+    `${cancellationLabel(opts.reason)}${opts.note ? `: ${opts.note}` : ""}`,
+    opts.actor,
+  );
+  const refunded = await releaseFunds(booking, opts.actor);
+  await emailBookingCancelled(booking, opts.reason, opts.note);
+  if (opts.notifyPilot) {
+    await notifyPilot(
+      booking.slot,
+      `Booking avlyst ${formatOsloDateTime(booking.slot.startsAt)}`,
+      `${cancellationLabel(opts.reason)}:\n${describeBookingForPilot(booking)}`,
+    );
+  }
+  return { booking, refunded };
+}
+
+/** Like cancelBookingInternal, but skips bookings whose status changed meanwhile. */
+async function cancelIfStillActive(
+  opts: Parameters<typeof cancelBookingInternal>[0],
+) {
+  try {
+    return await cancelBookingInternal(opts);
+  } catch (error) {
+    if (error instanceof BookingError && error.code === "CONFLICT") return null;
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Customer self-service (token + e-mail)
+// ---------------------------------------------------------------------------
+
+export async function getBookingForCustomer(token: string, email: string) {
+  const id = parseManageToken(token);
+  const invalid = new BookingError(
+    "FORBIDDEN",
+    "Fant ingen booking som matcher lenken og e-postadressen.",
+  );
+  if (!id) throw invalid;
+  const booking = await db.booking.findUnique({
+    where: { id },
+    include: { slot: true },
+  });
+  if (
+    !booking ||
+    !verifyManageToken(token, booking.id, booking.tokenVersion) ||
+    booking.email !== email.trim().toLowerCase()
+  ) {
+    throw invalid;
+  }
+  return booking;
+}
+
+export function toCustomerView(b: BookingWithSlot, now = new Date()) {
+  const active = b.status === "CONFIRMED" || b.status === "PENDING_PAYMENT";
+  return {
+    id: b.id,
+    reference: b.reference,
+    status: b.status,
+    experienceType: b.experienceType,
+    priceOre: b.priceOre,
+    contactName: b.contactName,
+    email: b.email,
+    phone: b.phone,
+    passengerName: b.passengerName,
+    passengerWeightKg: b.passengerWeightKg,
+    comment: b.comment,
+    createdAt: b.createdAt,
+    cancelledAt: b.cancelledAt,
+    cancellationReason: b.cancellationReason,
+    cancellationNote: b.cancellationNote,
+    capturedOre: b.capturedOre,
+    refundedOre: b.refundedOre,
+    cancelledOre: b.cancelledOre,
+    holdExpiresAt: b.status === "PENDING_PAYMENT" ? b.holdExpiresAt : null,
+    paymentUrl:
+      b.status === "PENDING_PAYMENT" && b.holdExpiresAt > now
+        ? b.vippsRedirectUrl
+        : null,
+    canEdit: active && b.slot.startsAt > now,
+    canCancel:
+      b.status === "CONFIRMED" && canCustomerCancel(b.slot.startsAt, now),
+    canReschedule:
+      b.status === "CONFIRMED" && canCustomerCancel(b.slot.startsAt, now),
+    slot: {
+      id: b.slot.id,
+      startsAt: b.slot.startsAt,
+      durationMinutes: b.slot.durationMinutes,
+      status: b.slot.status,
+      publicNote: b.slot.publicNote,
+    },
+  };
+}
+
+export type CustomerUpdateInput = {
+  contactName: string;
+  phone: string;
+  passengerName: string;
+  passengerWeightKg: number;
+  comment?: string | null;
+};
+
+export async function updateBookingAsCustomer(
+  token: string,
+  email: string,
+  input: CustomerUpdateInput,
+) {
+  const booking = await getBookingForCustomer(token, email);
+  if (!toCustomerView(booking).canEdit) {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Bookingen kan ikke endres lenger.",
+    );
+  }
+  if (input.passengerWeightKg > MAX_PASSENGER_WEIGHT_KG) {
+    throw new BookingError(
+      "BAD_REQUEST",
+      `Maks vekt for passasjer er ${MAX_PASSENGER_WEIGHT_KG} kg.`,
+    );
+  }
+  const data = {
+    contactName: input.contactName.trim(),
+    phone: input.phone.trim(),
+    passengerName: input.passengerName.trim(),
+    passengerWeightKg: input.passengerWeightKg,
+    comment: input.comment?.trim() ? input.comment.trim() : null,
+  };
+  const changed = (Object.keys(data) as (keyof typeof data)[]).filter(
+    (key) => data[key] !== booking[key],
+  );
+  if (changed.length === 0) return booking;
+
+  const updated = await db.booking.update({
+    where: { id: booking.id },
+    data,
+    include: { slot: true },
+  });
+  await addEvent(
+    db,
+    booking.id,
+    "UPDATED",
+    `Kunden oppdaterte: ${changed.join(", ")}.`,
+    "kunde",
+  );
+  if (updated.status === "CONFIRMED") {
+    await notifyPilot(
+      updated.slot,
+      `Booking oppdatert ${formatOsloDateTime(updated.slot.startsAt)}`,
+      describeBookingForPilot(updated),
+    );
+  }
+  return updated;
+}
+
+export async function cancelBookingAsCustomer(token: string, email: string) {
+  const booking = await getBookingForCustomer(token, email);
+  if (booking.status === "PENDING_PAYMENT") {
+    return cancelBookingInternal({
+      bookingId: booking.id,
+      reason: "CUSTOMER",
+      actor: "kunde",
+      allowedStatuses: ["PENDING_PAYMENT"],
+      notifyPilot: false,
+    });
+  }
+  if (!canCustomerCancel(booking.slot.startsAt)) {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Bookingen kan bare avbestilles mer enn 24 timer før turen. Ta kontakt med klubben.",
+    );
+  }
+  return cancelBookingInternal({
+    bookingId: booking.id,
+    reason: "CUSTOMER",
+    actor: "kunde",
+    allowedStatuses: ["CONFIRMED"],
+    notifyPilot: true,
+  });
+}
+
+export async function rescheduleAsCustomer(
+  token: string,
+  email: string,
+  targetSlotId: string,
+) {
+  const booking = await getBookingForCustomer(token, email);
+  if (
+    booking.status !== "CONFIRMED" ||
+    !canCustomerCancel(booking.slot.startsAt)
+  ) {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Tidspunktet kan bare endres mer enn 24 timer før turen.",
+    );
+  }
+  return moveBooking(booking.id, targetSlotId, "kunde", {
+    enforceBookingWindow: true,
+  });
+}
+
+const resendLog = new Map<string, number>();
+
+/** E-mails management links for an address. Silent on unknown addresses. */
+export async function resendManageLinks(email: string) {
+  const normalized = email.trim().toLowerCase();
+  const last = resendLog.get(normalized);
+  if (last && Date.now() - last < 60_000) return;
+  resendLog.set(normalized, Date.now());
+
+  const bookings = await db.booking.findMany({
+    where: {
+      email: normalized,
+      status: { in: ["CONFIRMED", "PENDING_PAYMENT", "COMPLETED"] },
+      slot: { startsAt: { gt: new Date(Date.now() - 7 * 86_400_000) } },
+    },
+    include: { slot: true },
+    orderBy: { slot: { startsAt: "asc" } },
+  });
+  if (bookings.length === 0) return;
+  await emailManageLinks(
+    normalized,
+    bookings.map((booking) => ({ booking, token: tokenFor(booking) })),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Admin: slots
+// ---------------------------------------------------------------------------
+
+export type SlotInput = {
+  durationMinutes: number;
+  capacity: number;
+  allowAerobatic: boolean;
+  bookingOpen: boolean;
+  dutyPilotName?: string | null;
+  dutyPilotEmail: string;
+  publicNote?: string | null;
+  internalNote?: string | null;
+};
+
+export async function createSlots(
+  input: SlotInput & { date: string; times: string[] },
+  adminUserId: string,
+) {
+  const times = [...new Set(input.times)].sort();
+  if (times.length === 0)
+    throw new BookingError("BAD_REQUEST", "Legg til minst ett klokkeslett.");
+  const starts = times.map((t) => osloToUtc(input.date, t));
+  const created = await db.$transaction(
+    starts.map((startsAt) =>
+      db.bookingSlot.create({
+        data: {
+          startsAt,
+          durationMinutes: input.durationMinutes,
+          capacity: input.capacity,
+          allowAerobatic: input.allowAerobatic,
+          bookingOpen: input.bookingOpen,
+          dutyPilotName: input.dutyPilotName?.trim() ?? null,
+          dutyPilotEmail: input.dutyPilotEmail.trim().toLowerCase(),
+          publicNote: input.publicNote?.trim() ?? null,
+          internalNote: input.internalNote?.trim() ?? null,
+          createdById: adminUserId,
+        },
+      }),
+    ),
+  );
+  const first = created[0]!;
+  await notifyPilot(
+    first,
+    `Du er satt opp som vakthavende pilot for ${created.length} nye slot${created.length === 1 ? "" : "s"}`,
+    `Nye tidspunkter: ${times.join(", ")}`,
+  );
+  return created;
+}
+
+export async function updateSlot(
+  slotId: string,
+  input: Partial<SlotInput> & { date?: string; time?: string },
+) {
+  const slot = await db.bookingSlot.findUnique({
+    where: { id: slotId },
+    include: { bookings: { where: seatTakenWhere(new Date()) } },
+  });
+  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
+  if (slot.status !== "OPEN") {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Kun åpne slots kan endres. Gjenåpne slot først.",
+    );
+  }
+
+  let startsAt: Date | undefined;
+  if (Boolean(input.date) !== Boolean(input.time)) {
+    throw new BookingError(
+      "BAD_REQUEST",
+      "Oppgi både dato og klokkeslett for å endre tidspunkt.",
+    );
+  }
+  if (input.date && input.time) {
+    startsAt = osloToUtc(input.date, input.time);
+    if (startsAt.getTime() === slot.startsAt.getTime()) startsAt = undefined;
+  }
+  if (startsAt && slot.bookings.length > 0) {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Tidspunktet kan ikke endres når slot har bookinger. Flytt bookingene til et annet slot først.",
+    );
+  }
+  if (input.capacity !== undefined && input.capacity < slot.bookings.length) {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      `Kapasitet kan ikke være lavere enn antall bookinger (${slot.bookings.length}).`,
+    );
+  }
+
+  const newPilotEmail = input.dutyPilotEmail?.trim().toLowerCase();
+  const pilotChanged =
+    newPilotEmail !== undefined &&
+    newPilotEmail !== slot.dutyPilotEmail.toLowerCase();
+
+  const updated = await db.bookingSlot.update({
+    where: { id: slotId },
+    data: {
+      startsAt,
+      durationMinutes: input.durationMinutes,
+      capacity: input.capacity,
+      allowAerobatic: input.allowAerobatic,
+      bookingOpen: input.bookingOpen,
+      dutyPilotName:
+        input.dutyPilotName === undefined
+          ? undefined
+          : (input.dutyPilotName?.trim() ?? null),
+      dutyPilotEmail: newPilotEmail,
+      publicNote:
+        input.publicNote === undefined
+          ? undefined
+          : (input.publicNote?.trim() ?? null),
+      internalNote:
+        input.internalNote === undefined
+          ? undefined
+          : (input.internalNote?.trim() ?? null),
+    },
+  });
+
+  if (pilotChanged) {
+    await notifyPilot(
+      updated,
+      `Du er satt som vakthavende pilot ${formatOsloDateTime(updated.startsAt)}`,
+    );
+    await notifyPilot(
+      slot,
+      `Du er ikke lenger vakthavende pilot ${formatOsloDateTime(slot.startsAt)}`,
+      `Ny vakthavende pilot: ${updated.dutyPilotName ?? updated.dutyPilotEmail}`,
+    );
+  } else if (startsAt) {
+    await notifyPilot(
+      updated,
+      `Slot flyttet fra ${formatOsloDateTime(slot.startsAt)} til ${formatOsloDateTime(updated.startsAt)}`,
+    );
+  }
+  return updated;
+}
+
+export async function deleteSlot(slotId: string) {
+  const slot = await db.bookingSlot.findUnique({
+    where: { id: slotId },
+    include: { bookings: { select: { status: true } } },
+  });
+  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
+  if (slot.bookings.some((b) => b.status !== "PAYMENT_FAILED")) {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Slot har bookinger og kan ikke slettes. Avlys slot i stedet.",
+    );
+  }
+  await db.$transaction(async (tx) => {
+    await lockSlot(tx, slotId);
+    const active = await tx.booking.count({
+      where: { slotId, status: { not: "PAYMENT_FAILED" } },
+    });
+    if (active) {
+      throw new BookingError(
+        "PRECONDITION_FAILED",
+        "Slot har bookinger og kan ikke slettes. Avlys slot i stedet.",
+      );
+    }
+    await tx.booking.deleteMany({
+      where: { slotId, status: "PAYMENT_FAILED" },
+    });
+    await tx.bookingSlot.delete({ where: { id: slotId } });
+  });
+  if (slot.status === "OPEN" && slot.startsAt > new Date()) {
+    await notifyPilot(
+      slot,
+      `Slot ${formatOsloDateTime(slot.startsAt)} er fjernet`,
+    );
+  }
+}
+
+/** Weather (or other) cancellation of a whole slot: refunds every booking. */
+export async function cancelSlot(
+  slotId: string,
+  reason: "WEATHER" | "ADMIN",
+  note: string | null | undefined,
+  actor: string,
+) {
+  const { count } = await db.bookingSlot.updateMany({
+    where: { id: slotId, status: "OPEN" },
+    data: {
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+      cancelReason: note?.trim() ? note.trim() : cancellationLabel(reason),
+    },
+  });
+  if (!count)
+    throw new BookingError(
+      "CONFLICT",
+      "Slot er allerede avlyst eller gjennomført.",
+    );
+
+  const bookings = await db.booking.findMany({
+    where: { slotId, status: { in: ["PENDING_PAYMENT", "CONFIRMED"] } },
+  });
+  const results: { status: Booking["status"]; refunded: boolean }[] = [];
+  for (const b of bookings) {
+    // Keep going on errors so one failing booking never leaves the others
+    // reserved and uninformed; failures are flagged with paymentError.
+    try {
+      const result = await cancelIfStillActive({
+        bookingId: b.id,
+        reason,
+        note,
+        actor,
+        allowedStatuses: ["PENDING_PAYMENT", "CONFIRMED"],
+        notifyPilot: false,
+      });
+      if (result) results.push({ status: b.status, refunded: result.refunded });
+    } catch (error) {
+      console.error(`[booking] could not cancel ${b.id}`, error);
+      results.push({ status: b.status, refunded: false });
+    }
+  }
+  const slot = await db.bookingSlot.findUniqueOrThrow({
+    where: { id: slotId },
+  });
+  await notifyPilot(
+    slot,
+    `Slot ${formatOsloDateTime(slot.startsAt)} er avlyst (${cancellationLabel(reason).toLowerCase()})`,
+    `${results.filter((r) => r.status === "CONFIRMED").length} booking(er) er refundert og kundene er varslet.${note ? `\nMelding: ${note}` : ""}`,
+  );
+  return {
+    cancelled: results.length,
+    refundFailures: results.filter((r) => !r.refunded).length,
+  };
+}
+
+/** Admin confirms the flights were carried out; reserved payments are captured. */
+export async function completeSlot(slotId: string, actor: string) {
+  const { count } = await db.bookingSlot.updateMany({
+    where: { id: slotId, status: "OPEN" },
+    data: { status: "COMPLETED", completedAt: new Date() },
+  });
+  if (!count)
+    throw new BookingError(
+      "CONFLICT",
+      "Slot er allerede avlyst eller gjennomført.",
+    );
+
+  // Unpaid leftovers can no longer be flown.
+  const pending = await db.booking.findMany({
+    where: { slotId, status: "PENDING_PAYMENT" },
+  });
+  for (const b of pending) {
+    try {
+      await cancelIfStillActive({
+        bookingId: b.id,
+        reason: "ADMIN",
+        note: "Betaling ble ikke fullført før turen.",
+        actor,
+        allowedStatuses: ["PENDING_PAYMENT"],
+        notifyPilot: false,
+      });
+    } catch (error) {
+      console.error(`[booking] could not cancel pending ${b.id}`, error);
+    }
+  }
+
+  const bookings = await db.booking.findMany({
+    where: { slotId, status: "CONFIRMED" },
+    include: { slot: true },
+  });
+  let failures = 0;
+  for (const b of bookings) {
+    if (!(await captureBooking(b, actor))) failures++;
+  }
+  return { completed: bookings.length - failures, captureFailures: failures };
+}
+
+export async function reopenSlot(slotId: string) {
+  const slot = await db.bookingSlot.findUnique({ where: { id: slotId } });
+  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
+  if (slot.status !== "COMPLETED") {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Bare gjennomførte slots kan gjenåpnes (avlyste bookinger er allerede refundert).",
+    );
+  }
+  return db.bookingSlot.update({
+    where: { id: slotId },
+    data: { status: "OPEN", completedAt: null },
+  });
+}
+
+export async function sendPilotOverview(slotId: string) {
+  const slot = await db.bookingSlot.findUnique({ where: { id: slotId } });
+  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
+  const ok = await notifyPilot(slot, "Oversikt over opplevelsesturer");
+  if (!ok)
+    throw new BookingError(
+      "INTERNAL_SERVER_ERROR",
+      "E-posten kunne ikke sendes.",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Admin: bookings
+// ---------------------------------------------------------------------------
+
+export async function adminCancelBooking(
+  bookingId: string,
+  reason: "WEATHER" | "ADMIN",
+  note: string | null | undefined,
+  actor: string,
+) {
+  return cancelBookingInternal({
+    bookingId,
+    reason,
+    note,
+    actor,
+    allowedStatuses: ["PENDING_PAYMENT", "CONFIRMED", "PAYMENT_FAILED"],
+    notifyPilot: true,
+  });
+}
+
+export async function adminRefundCompleted(
+  bookingId: string,
+  note: string | null | undefined,
+  actor: string,
+) {
+  return cancelBookingInternal({
+    bookingId,
+    reason: "ADMIN",
+    note,
+    actor,
+    allowedStatuses: ["COMPLETED"],
+    notifyPilot: false,
+  });
+}
+
+export async function adminCompleteBooking(bookingId: string, actor: string) {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    include: { slot: true },
+  });
+  if (!booking) throw new BookingError("NOT_FOUND", "Fant ikke booking.");
+  if (booking.status !== "CONFIRMED") {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Bare bekreftede bookinger kan markeres som gjennomført.",
+    );
+  }
+  const ok = await captureBooking(booking, actor);
+  if (!ok)
+    throw new BookingError(
+      "INTERNAL_SERVER_ERROR",
+      "Trekk i Vipps feilet. Se hendelsesloggen.",
+    );
+}
+
+export async function adminRetryRelease(bookingId: string, actor: string) {
+  const booking = await db.booking.findUnique({ where: { id: bookingId } });
+  if (!booking) throw new BookingError("NOT_FOUND", "Fant ikke booking.");
+  if (booking.status !== "CANCELLED") {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Bare avlyste bookinger kan refunderes på nytt.",
+    );
+  }
+  const ok = await releaseFunds(booking, actor);
+  if (!ok)
+    throw new BookingError(
+      "INTERNAL_SERVER_ERROR",
+      "Refusjon feilet igjen. Se hendelsesloggen.",
+    );
+}
+
+export async function moveBooking(
+  bookingId: string,
+  targetSlotId: string,
+  actor: string,
+  opts: { enforceBookingWindow?: boolean } = {},
+) {
+  const now = new Date();
+  const { booking, fromSlot } = await db.$transaction(async (tx) => {
+    const current = await tx.booking.findUnique({
+      where: { id: bookingId },
+      include: { slot: true },
+    });
+    if (!current) throw new BookingError("NOT_FOUND", "Fant ikke booking.");
+    if (current.status !== "CONFIRMED") {
+      throw new BookingError(
+        "PRECONDITION_FAILED",
+        "Bare bekreftede bookinger kan flyttes.",
+      );
+    }
+    if (current.slotId === targetSlotId) {
+      throw new BookingError(
+        "BAD_REQUEST",
+        "Bookingen er allerede på dette tidspunktet.",
+      );
+    }
+    const target = await lockSlot(tx, targetSlotId);
+    if (target.status !== "OPEN")
+      throw new BookingError("CONFLICT", "Valgt tidspunkt er ikke åpent.");
+    if (
+      opts.enforceBookingWindow &&
+      (!target.bookingOpen || !isWithinBookingWindow(target.startsAt, now))
+    ) {
+      throw new BookingError("CONFLICT", "Valgt tidspunkt kan ikke bookes.");
+    }
+    if (current.experienceType === "AEROBATIC" && !target.allowAerobatic) {
+      throw new BookingError(
+        "BAD_REQUEST",
+        "Akrobatikk er ikke tilgjengelig på valgt tidspunkt.",
+      );
+    }
+    const taken = await tx.booking.count({
+      where: { slotId: target.id, ...seatTakenWhere(now) },
+    });
+    if (taken >= target.capacity)
+      throw new BookingError("CONFLICT", "Valgt tidspunkt er fullbooket.");
+    const updated = await tx.booking.update({
+      where: { id: bookingId },
+      data: { slotId: target.id, reminderSentAt: null },
+      include: { slot: true },
+    });
+    await addEvent(
+      tx,
+      bookingId,
+      "MOVED",
+      `Flyttet fra ${formatOsloDateTime(current.slot.startsAt)} til ${formatOsloDateTime(target.startsAt)}.`,
+      actor,
+    );
+    return { booking: updated, fromSlot: current.slot };
+  });
+
+  await emailBookingMoved(booking, tokenFor(booking), fromSlot.startsAt);
+  await notifyPilot(
+    fromSlot,
+    `Booking flyttet bort fra ${formatOsloDateTime(fromSlot.startsAt)}`,
+    `Ny tid: ${formatOsloDateTime(booking.slot.startsAt)}\n${describeBookingForPilot(booking)}`,
+  );
+  await notifyPilot(
+    booking.slot,
+    `Booking flyttet til ${formatOsloDateTime(booking.slot.startsAt)}`,
+    describeBookingForPilot(booking),
+  );
+  return booking;
+}
+
+export async function adminUpdateBooking(
+  bookingId: string,
+  input: Partial<CustomerUpdateInput> & {
+    email?: string;
+    internalNote?: string | null;
+  },
+  actor: string,
+) {
+  const booking = await db.booking.findUnique({ where: { id: bookingId } });
+  if (!booking) throw new BookingError("NOT_FOUND", "Fant ikke booking.");
+  const updated = await db.booking.update({
+    where: { id: bookingId },
+    data: {
+      contactName: input.contactName?.trim(),
+      email: input.email?.trim().toLowerCase(),
+      phone: input.phone?.trim(),
+      passengerName: input.passengerName?.trim(),
+      passengerWeightKg: input.passengerWeightKg,
+      comment:
+        input.comment === undefined
+          ? undefined
+          : (input.comment?.trim() ?? null),
+      internalNote:
+        input.internalNote === undefined
+          ? undefined
+          : (input.internalNote?.trim() ?? null),
+    },
+    include: { slot: true },
+  });
+  await addEvent(
+    db,
+    bookingId,
+    "UPDATED",
+    "Opplysninger oppdatert av administrator.",
+    actor,
+  );
+  if (
+    updated.status === "CONFIRMED" &&
+    updated.slot.status === "OPEN" &&
+    updated.slot.startsAt > new Date()
+  ) {
+    await notifyPilot(
+      updated.slot,
+      `Opplysninger endret for ${updated.passengerName}`,
+      describeBookingForPilot(updated),
+    );
+  }
+  return updated;
+}
+
+/** Marks a payment problem as handled (e.g. resolved manually in the Vipps portal). */
+export async function clearPaymentError(bookingId: string, actor: string) {
+  const booking = await db.booking.findUnique({ where: { id: bookingId } });
+  if (!booking) throw new BookingError("NOT_FOUND", "Fant ikke booking.");
+  if (!booking.paymentError) return booking;
+  const updated = await db.booking.update({
+    where: { id: bookingId },
+    data: { paymentError: null },
+  });
+  await addEvent(
+    db,
+    bookingId,
+    "PAYMENT_ERROR_CLEARED",
+    `Betalingsfeil markert som håndtert: ${booking.paymentError}`,
+    actor,
+  );
+  return updated;
+}
+
+/** Re-sends the confirmation; with `rotate` all old management links stop working. */
+export async function adminResendConfirmation(
+  bookingId: string,
+  rotate: boolean,
+  actor: string,
+) {
+  const existing = await db.booking.findUnique({ where: { id: bookingId } });
+  if (existing?.status !== "CONFIRMED") {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Bekreftelse kan bare sendes for bekreftede bookinger.",
+    );
+  }
+  const booking = await db.booking.update({
+    where: { id: bookingId },
+    data: rotate ? { tokenVersion: { increment: 1 } } : {},
+    include: { slot: true },
+  });
+  await emailBookingConfirmed(booking, tokenFor(booking));
+  await addEvent(
+    db,
+    bookingId,
+    "EMAIL",
+    rotate
+      ? "Ny administrasjonslenke sendt (gamle lenker ugyldige)."
+      : "Bekreftelse sendt på nytt.",
+    actor,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Scheduled jobs
+// ---------------------------------------------------------------------------
+
+/**
+ * Daily/periodic housekeeping: reconcile stale unpaid bookings with Vipps and
+ * send day-before reminders to customers and duty pilots.
+ */
+export async function runBookingJobs(now = new Date()) {
+  const stale = await db.booking.findMany({
+    where: { status: "PENDING_PAYMENT", holdExpiresAt: { lt: now } },
+    select: { reference: true },
+    take: 100,
+  });
+  for (const b of stale) await syncPayment(b.reference);
+
+  const tomorrowKey = osloDateKey(
+    new Date(now.getTime() + 24 * 60 * MS_PER_MINUTE),
+  );
+  const tomorrowStart = osloToUtc(tomorrowKey, "00:00");
+  const tomorrowEnd = new Date(
+    tomorrowStart.getTime() + 26 * 60 * MS_PER_MINUTE,
+  );
+  const window = { gte: tomorrowStart, lt: tomorrowEnd };
+
+  const reminders = await db.booking.findMany({
+    where: {
+      status: "CONFIRMED",
+      reminderSentAt: null,
+      slot: { startsAt: window, status: "OPEN" },
+    },
+    include: { slot: true },
+  });
+  let customerReminders = 0;
+  for (const b of reminders) {
+    if (osloDateKey(b.slot.startsAt) !== tomorrowKey) continue;
+    if (await emailBookingReminder(b, tokenFor(b))) {
+      await db.booking.update({
+        where: { id: b.id },
+        data: { reminderSentAt: now },
+      });
+      customerReminders++;
+    }
+  }
+
+  const slots = await db.bookingSlot.findMany({
+    where: { status: "OPEN", pilotReminderSentAt: null, startsAt: window },
+  });
+  const sentPilots = new Set<string>();
+  for (const slot of slots) {
+    if (osloDateKey(slot.startsAt) !== tomorrowKey) continue;
+    const key = slot.dutyPilotEmail.toLowerCase();
+    if (!sentPilots.has(key)) {
+      if (
+        !(await notifyPilot(
+          slot,
+          "Påminnelse: du er vakthavende pilot i morgen",
+        ))
+      )
+        continue;
+      sentPilots.add(key);
+    }
+    await db.bookingSlot.update({
+      where: { id: slot.id },
+      data: { pilotReminderSentAt: now },
+    });
+  }
+
+  return {
+    reconciled: stale.length,
+    customerReminders,
+    pilotReminders: sentPilots.size,
+  };
+}

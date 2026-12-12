@@ -2,6 +2,11 @@
 
 This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
 
+## Booking av opplevelsesturer
+
+Kalenderbooking med Vipps-betaling, selvbetjening for kunder og varsling av vakthavende pilot.
+Se [docs/booking.md](docs/booking.md) for oppsett (miljøvariabler, Vipps-webhook, cron) og flyt.
+
 ## What's next? How do I make an app with this?
 
 We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
