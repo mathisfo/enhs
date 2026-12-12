@@ -115,7 +115,9 @@ export const fleetRouter = createTRPCRouter({
     }
 
     for (const key of Object.keys(sections) as FleetSectionKey[]) {
-      sections[key].sort((a, b) => a.registration.localeCompare(b.registration));
+      sections[key].sort((a, b) =>
+        a.registration.localeCompare(b.registration),
+      );
     }
 
     const all = Object.values(sections).flat();
