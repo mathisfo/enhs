@@ -61,7 +61,9 @@ export const orgRouter = createTRPCRouter({
     }
 
     return styre.roller
-      .filter((role) => !role.avregistrert && role.person && !role.person.erDoed)
+      .filter(
+        (role) => !role.avregistrert && role.person && !role.person.erDoed,
+      )
       .sort((a, b) => (a.rekkefolge ?? 0) - (b.rekkefolge ?? 0))
       .map((role) => {
         const navn = role.person?.navn;
