@@ -37,6 +37,8 @@ må nøklene være satt, ellers kan det ikke bookes.
 ## Oppsett
 
 1. Kjør migrasjonen: `npm run db:migrate` (skjer også automatisk i `npm run build`/`start`).
+   Preview-bygg på Vercel (`VERCEL_ENV=preview`) hopper over migrasjonen, slik at en åpen PR
+   ikke endrer databasen før den er merget.
 2. Sett miljøvariabler (se `.env.example`):
    - `APP_URL` – offentlig URL, brukes i e-postlenker og som Vipps `returnUrl`.
    - `BOOKING_TOKEN_SECRET` – signerer administrasjonslenker (faller tilbake til `AUTH_SECRET`).
