@@ -147,6 +147,12 @@ export function SiteHeader() {
           >
             {t({ nb: "Gi en flytur i gave", en: "Gift a flight" })}
           </Link>
+          <Link
+            href="/booking"
+            className="shrink-0 transition hover:text-[#19201d]"
+          >
+            {t({ nb: "Book opplevelsestur", en: "Book a glider flight" })}
+          </Link>
 
           <NavDropdown
             id="subgroups"

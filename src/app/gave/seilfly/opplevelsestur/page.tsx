@@ -33,8 +33,8 @@ const tourOptions = [
 ];
 
 const flow = [
-  "Ta kontakt med klubben og avklar hvilken tur som passer best.",
-  "Avtal tidspunkt når vær, instruktør og materiell gjør det mulig å fly.",
+  "Velg type tur og et ledig tidspunkt i bookingkalenderen.",
+  "Betal med Vipps. Beløpet reserveres, og trekkes først når turen er gjennomført.",
   "Møt opp i god tid på Hokksund flyplass for forberedelser og briefing.",
   "Fly sammen med instruktør og nyt utsikten, opplevelsen og flygleden.",
 ];
@@ -68,9 +68,15 @@ export default function GliderExperienceGiftPage() {
             roen og følelsen av å styre et seilfly.
           </p>
           <div className="mt-8 flex flex-wrap gap-3 text-sm font-semibold">
+            <Link
+              href="/booking"
+              className="rounded-full bg-[#13251f] px-6 py-3 text-white transition hover:bg-[#273a33]"
+            >
+              Book opplevelsestur
+            </Link>
             <a
               href="mailto:seilfly.drammenflyklubb@gmail.com"
-              className="rounded-full bg-[#13251f] px-6 py-3 text-white transition hover:bg-[#273a33]"
+              className="rounded-full border border-[#13251f]/20 px-6 py-3 text-[#19201d] transition hover:border-[#13251f]/50"
             >
               Kontakt Seilflygruppa
             </a>
@@ -104,8 +110,9 @@ export default function GliderExperienceGiftPage() {
           </h2>
           <p className="mt-5 leading-7 text-white/75">
             Vær, teknisk materiell og instruktørkapasitet påvirker når turer kan
-            arrangeres. Beregn god tid før oppmøte, og ta gjerne kontakt hvis du
-            er usikker på hvilken tur som passer best.
+            arrangeres. Blir turen avlyst på grunn av vær, får du hele beløpet
+            tilbake. Beregn god tid før oppmøte, og ta gjerne kontakt hvis du er
+            usikker på hvilken tur som passer best.
           </p>
         </div>
       </section>

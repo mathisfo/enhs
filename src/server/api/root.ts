@@ -1,3 +1,5 @@
+import { bookingRouter } from "@/server/api/routers/booking";
+import { bookingAdminRouter } from "@/server/api/routers/booking-admin";
 import { fleetRouter } from "@/server/api/routers/fleet";
 import { newsRouter } from "@/server/api/routers/news";
 import { orgRouter } from "@/server/api/routers/org";
@@ -14,6 +16,8 @@ export const appRouter = createTRPCRouter({
   news: newsRouter,
   fleet: fleetRouter,
   org: orgRouter,
+  booking: bookingRouter,
+  bookingAdmin: bookingAdminRouter,
 });
 
 // export type definition of API

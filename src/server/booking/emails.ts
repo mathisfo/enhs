@@ -1,0 +1,238 @@
+import { env } from "@/env";
+import {
+  CANCELLATION_REASON_LABELS,
+  CUSTOMER_CANCELLATION_LIMIT_HOURS,
+  EXPERIENCES,
+  formatNok,
+} from "@/lib/booking/config";
+import {
+  formatOsloDate,
+  formatOsloDateTime,
+  formatOsloTime,
+} from "@/lib/booking/oslo-time";
+import { absoluteUrl } from "@/server/app-url";
+import { sendEmail } from "@/server/email/send";
+import {
+  type Booking,
+  type BookingSlot,
+  type CancellationReason,
+} from "../../../generated/prisma";
+
+const CLUB_SIGNATURE = `\n\nVennlig hilsen\nSeilflygruppa, Drammen Flyklubb\nHokksund flyplass (ENHS)\nseilfly.drammenflyklubb@gmail.com`;
+const CLUB_REPLY_TO = "seilfly.drammenflyklubb@gmail.com";
+
+type BookingWithSlot = Booking & { slot: BookingSlot };
+
+function bookingSummary(b: BookingWithSlot): string {
+  return [
+    `Tidspunkt: ${formatOsloDateTime(b.slot.startsAt)}`,
+    `Tur: ${EXPERIENCES[b.experienceType].label}`,
+    `Passasjer: ${b.passengerName} (${b.passengerWeightKg} kg)`,
+    `Pris: ${formatNok(b.priceOre)}`,
+    `Referanse: ${b.reference}`,
+  ].join("\n");
+}
+
+function pilotLine(b: Booking): string {
+  const lines = [
+    `• ${EXPERIENCES[b.experienceType].label} – ${b.passengerName}, ${b.passengerWeightKg} kg`,
+    `  Kontakt: ${b.contactName}, tlf ${b.phone}, ${b.email}`,
+  ];
+  if (b.comment) lines.push(`  Kommentar: ${b.comment}`);
+  return lines.join("\n");
+}
+
+export function manageUrl(token: string): string {
+  return absoluteUrl(`/booking/administrer?token=${encodeURIComponent(token)}`);
+}
+
+export async function emailBookingConfirmed(b: BookingWithSlot, token: string) {
+  return sendEmail({
+    to: b.email,
+    replyTo: CLUB_REPLY_TO,
+    subject: `Bekreftet: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`,
+    text: `Hei ${b.contactName}!
+
+Takk for bestillingen – opplevelsesturen med seilfly er bekreftet.
+
+${bookingSummary(b)}
+${b.slot.publicNote ? `\nInformasjon: ${b.slot.publicNote}\n` : ""}
+Beløpet er reservert i Vipps og trekkes først når turen er gjennomført. Blir turen avlyst på grunn av vær, frigis/refunderes hele beløpet.
+
+Møt opp på Hokksund flyplass i god tid før avtalt tidspunkt. Maks vekt for passasjer er 110 kg.
+
+Administrer bookingen din (endre opplysninger, legg til kommentar eller avbestill):
+${manageUrl(token)}
+Du må oppgi e-postadressen ${b.email} for å åpne bookingen.
+
+Avbestilling er mulig frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen.${CLUB_SIGNATURE}`,
+  });
+}
+
+export async function emailBookingCancelled(
+  b: BookingWithSlot,
+  reason: CancellationReason,
+  note?: string | null,
+) {
+  const weather = reason === "WEATHER";
+  return sendEmail({
+    to: b.email,
+    replyTo: CLUB_REPLY_TO,
+    subject: weather
+      ? `Avlyst pga. vær: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`
+      : `Avbestilt: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`,
+    text: `Hei ${b.contactName}!
+
+${
+  weather
+    ? "Dessverre må vi avlyse opplevelsesturen din på grunn av værforholdene."
+    : reason === "CUSTOMER"
+      ? "Vi bekrefter at bookingen din er avbestilt."
+      : reason === "OVERBOOKED"
+        ? "Betalingen din kom dessverre etter at reservasjonstiden gikk ut, og tidspunktet ble booket av noen andre."
+        : "Bookingen din er dessverre avlyst av klubben."
+}
+${note ? `\nMelding fra klubben: ${note}\n` : ""}
+${bookingSummary(b)}
+
+Hele beløpet blir frigitt/refundert i Vipps. Det kan ta noen virkedager før pengene er tilbake på kontoen din.
+${weather || reason === "ADMIN" ? `\nDu er hjertelig velkommen til å booke et nytt tidspunkt: ${absoluteUrl("/booking")}` : ""}${CLUB_SIGNATURE}`,
+  });
+}
+
+export async function emailBookingCompleted(b: BookingWithSlot) {
+  return sendEmail({
+    to: b.email,
+    replyTo: CLUB_REPLY_TO,
+    subject: "Takk for turen!",
+    text: `Hei ${b.contactName}!
+
+Takk for at du fløy med oss. Beløpet på ${formatNok(b.priceOre)} er nå trukket i Vipps.
+
+${bookingSummary(b)}
+
+Fikk du lyst på mer? Les om hvordan du kan bli seilflyger: ${absoluteUrl("/seilfly")}${CLUB_SIGNATURE}`,
+  });
+}
+
+export async function emailBookingMoved(
+  b: BookingWithSlot,
+  token: string,
+  from: Date,
+) {
+  return sendEmail({
+    to: b.email,
+    replyTo: CLUB_REPLY_TO,
+    subject: `Nytt tidspunkt: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`,
+    text: `Hei ${b.contactName}!
+
+Opplevelsesturen din er flyttet fra ${formatOsloDateTime(from)} til ${formatOsloDateTime(b.slot.startsAt)}.
+
+${bookingSummary(b)}
+
+Administrer bookingen: ${manageUrl(token)}${CLUB_SIGNATURE}`,
+  });
+}
+
+export async function emailBookingReminder(b: BookingWithSlot, token: string) {
+  return sendEmail({
+    to: b.email,
+    replyTo: CLUB_REPLY_TO,
+    subject: `Påminnelse: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`,
+    text: `Hei ${b.contactName}!
+
+Vi gleder oss til å se deg på Hokksund flyplass i morgen.
+
+${bookingSummary(b)}
+${b.slot.publicNote ? `\nInformasjon: ${b.slot.publicNote}\n` : ""}
+Flyging er avhengig av været. Hvis vi må avlyse, får du beskjed på e-post og hele beløpet frigis.
+
+Administrer bookingen: ${manageUrl(token)}${CLUB_SIGNATURE}`,
+  });
+}
+
+export async function emailManageLinks(
+  email: string,
+  items: { booking: BookingWithSlot; token: string }[],
+) {
+  return sendEmail({
+    to: email,
+    replyTo: CLUB_REPLY_TO,
+    subject: "Lenker til dine seilflybookinger",
+    text: `Hei!
+
+Her er lenkene til bookingene som er registrert på ${email}:
+
+${items
+  .map(
+    ({ booking, token }) =>
+      `${formatOsloDateTime(booking.slot.startsAt)} – ${EXPERIENCES[booking.experienceType].label}\n${manageUrl(token)}`,
+  )
+  .join("\n\n")}
+
+Har du ikke bedt om denne e-posten, kan du se bort fra den.${CLUB_SIGNATURE}`,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Vakthavende pilot
+// ---------------------------------------------------------------------------
+
+export type PilotDaySlot = BookingSlot & { bookings: Booking[] };
+
+function pilotOverviewText(slots: PilotDaySlot[]): string {
+  if (slots.length === 0) return "Ingen slots.";
+  return slots
+    .map((slot) => {
+      const active = slot.bookings.filter(
+        (b) => b.status === "CONFIRMED" || b.status === "COMPLETED",
+      );
+      const header = `${formatOsloTime(slot.startsAt)} (${slot.durationMinutes} min) – ${active.length}/${slot.capacity} booket${slot.status === "CANCELLED" ? " – AVLYST" : slot.status === "COMPLETED" ? " – GJENNOMFØRT" : ""}`;
+      const body = active.length
+        ? active.map(pilotLine).join("\n")
+        : "  Ingen bookinger ennå.";
+      return `${header}\n${body}`;
+    })
+    .join("\n\n");
+}
+
+function adminCopy(): string[] {
+  return env.BOOKING_ADMIN_EMAIL ? [env.BOOKING_ADMIN_EMAIL] : [];
+}
+
+/**
+ * Notifies the duty pilot about a change, always including the pilot's full
+ * up-to-date programme for that day so a single e-mail is enough.
+ */
+export async function emailPilotUpdate(opts: {
+  pilotEmail: string;
+  pilotName?: string | null;
+  date: Date;
+  headline: string;
+  details?: string;
+  daySlots: PilotDaySlot[];
+}) {
+  return sendEmail({
+    to: [opts.pilotEmail, ...adminCopy()],
+    subject: `[Opplevelsestur] ${opts.headline} – ${formatOsloDate(opts.date)}`,
+    text: `Hei${opts.pilotName ? ` ${opts.pilotName}` : ""}!
+
+${opts.headline}.
+${opts.details ? `\n${opts.details}\n` : ""}
+Oppdatert oversikt for ${formatOsloDate(opts.date)} der du er vakthavende pilot:
+
+${pilotOverviewText(opts.daySlots)}
+
+Se alle bookinger i administrasjonen: ${absoluteUrl("/admin/booking")}
+
+Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
+  });
+}
+
+export function describeBookingForPilot(b: Booking): string {
+  return pilotLine(b);
+}
+
+export function cancellationLabel(reason: CancellationReason): string {
+  return CANCELLATION_REASON_LABELS[reason];
+}

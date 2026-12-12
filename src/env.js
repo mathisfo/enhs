@@ -24,6 +24,24 @@ export const env = createEnv({
     // MyWebLog objects & bookings API key (Bearer token) for the Flyparken page.
     // Optional so the rest of the app still runs if it's missing.
     MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY: z.string().optional(),
+    // Public base URL used in e-mails and Vipps return URLs, e.g. https://enhs.no
+    APP_URL: z.string().url().optional(),
+    // Signs booking management links. Falls back to AUTH_SECRET.
+    BOOKING_TOKEN_SECRET: z.string().min(16).optional(),
+    // Vipps MobilePay ePayment. Without these, a mock provider is used outside production.
+    VIPPS_CLIENT_ID: z.string().optional(),
+    VIPPS_CLIENT_SECRET: z.string().optional(),
+    VIPPS_SUBSCRIPTION_KEY: z.string().optional(),
+    VIPPS_MERCHANT_SERIAL_NUMBER: z.string().optional(),
+    VIPPS_ENVIRONMENT: z.enum(["test", "production"]).default("test"),
+    VIPPS_WEBHOOK_SECRET: z.string().optional(),
+    // Transactional e-mail via Resend. Without a key, e-mails are logged to the console.
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().optional(),
+    // Optional copy of all booking notifications (e.g. the booking administrators).
+    BOOKING_ADMIN_EMAIL: z.string().email().optional(),
+    // Protects /api/cron/booking (Vercel Cron sends it as a Bearer token).
+    CRON_SECRET: z.string().min(16).optional(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -51,6 +69,18 @@ export const env = createEnv({
     ADMIN_NAME: process.env.ADMIN_NAME,
     MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY:
       process.env.MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY,
+    APP_URL: process.env.APP_URL,
+    BOOKING_TOKEN_SECRET: process.env.BOOKING_TOKEN_SECRET,
+    VIPPS_CLIENT_ID: process.env.VIPPS_CLIENT_ID,
+    VIPPS_CLIENT_SECRET: process.env.VIPPS_CLIENT_SECRET,
+    VIPPS_SUBSCRIPTION_KEY: process.env.VIPPS_SUBSCRIPTION_KEY,
+    VIPPS_MERCHANT_SERIAL_NUMBER: process.env.VIPPS_MERCHANT_SERIAL_NUMBER,
+    VIPPS_ENVIRONMENT: process.env.VIPPS_ENVIRONMENT,
+    VIPPS_WEBHOOK_SECRET: process.env.VIPPS_WEBHOOK_SECRET,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+    BOOKING_ADMIN_EMAIL: process.env.BOOKING_ADMIN_EMAIL,
+    CRON_SECRET: process.env.CRON_SECRET,
     NODE_ENV: process.env.NODE_ENV,
   },
   /**
