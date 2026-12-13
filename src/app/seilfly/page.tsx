@@ -7,11 +7,15 @@ import { SiteHeader } from "@/app/_components/site-header";
 import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
 import { SeilflyNewsFeed } from "@/app/seilfly/_components/news-feed-paginated";
 
-const highlights = [
-  { label: "Briefing lørdag", value: "09:00" },
-  { label: "Briefing søndag", value: "11:00" },
+const highlights: { label: string; value: string; note?: string }[] = [
+  { label: "Briefing lørdag", value: "09:30", note: "Oppmøte 09:00" },
+  { label: "Briefing søndag", value: "11:00", note: "Oppmøte og briefing" },
   { label: "Briefing onsdag", value: "17:00" },
-  { label: "Organisert opplæring", value: "Fra 13 år" },
+  {
+    label: "Organisert opplæring",
+    value: "Normalt fra 13 år",
+    note: "Ingen nedre aldersgrense",
+  },
 ];
 
 const activityCards = [
@@ -21,18 +25,18 @@ const activityCards = [
   },
   {
     title: "Seilflyskolen",
-    text: "Seilflygruppa arrangerer teorikurs, praktisk opplæring og trening frem mot flygebevis. Instruktørene bidrar på dugnad og hjelper deg å bygge gode vaner fra første dag.",
+    text: "Seilflygruppa arrangerer teorikurs, praktisk opplæring og trening frem mot flygebevis. Opplæringen foregår løpende når du flyr, og progresjon og fremdrift tilpasses deg individuelt. Du kan starte når som helst og ta ting i ditt eget tempo – du er ikke avhengig av å følge en klasse, gruppe eller et fast opplegg med forpliktende oppmøter. Instruktørene bidrar på dugnad og hjelper deg å bygge gode vaner fra første dag.",
   },
   {
-    title: "Tilgjengelig opplæring",
-    text: "Klubben tilbyr også opplæring for rullestolbrukere med universelt utformet klubbhus og skolefly med håndbetjening for funksjoner som vanligvis styres med bena.",
+    title: "Tilgjengelig flyging og opplæring",
+    text: "Klubben tilbyr også flyging og opplæring for rullestolbrukere – både introduksjonsturer, opplevelsesturer og opplæring. Vi har universelt utformet klubbhus og skolefly med håndbetjening for funksjoner som vanligvis styres med bena.",
   },
 ];
 
 const preparationSteps = [
-  "Møt senest til briefing, helst tidligere for klargjøring av fly.",
-  "Meld deg på i MyWebLog med hva du ønsker å fly og behov for instruksjon.",
-  "Bidra med bakketjeneste gjennom dagen, inkludert line, logg, vinge og henting av fly.",
+  "Meld deg på i MyWebLog i god tid før flyging, slik at klubben kan planlegge behovet for personell. Book 30 minutter og skriv i kommentaren hvordan du vil fly og eventuelle behov eller planer.",
+  "Møt senest til briefing i klubbhuset, helst tidligere for klargjøring av fly.",
+  "Bidra med bakketjeneste gjennom dagen, inkludert line, logg, vinge og henting av fly. Nødvendig opplæring gis.",
   "Alle som flyr forventes å hjelpe til med nedrigging og innrydding etter flyging.",
 ];
 
@@ -71,23 +75,23 @@ const priceGroups = [
     title: "Introduksjon og opplevelser",
     rows: [
       {
-        activity: "Introtur voksen",
+        activity: "Introduksjonstur voksen",
         price: "800 kr",
-        note: "800 m. Ikke acro, få fly selv.",
+        note: "Slepehøyde 800 m, du får fly selv. Det flys ikke akrobatikk. Deltagelse på briefing og bakkearbeidet gjennom dagen er inkludert.",
       },
       {
-        activity: "Introtur ungdom t.o.m. 25 år / HC / militær",
+        activity: "Introduksjonstur ungdom t.o.m. 25 år / HC / militær",
         price: "400 kr",
       },
       {
         activity: "Opplevelsestur",
         price: "2 000 kr",
-        note: "800 m, ikke acro.",
+        note: "Slepehøyde 800 m. Det flys ikke akrobatikk.",
       },
       {
-        activity: "Opplevelsestur med acro",
+        activity: "Opplevelsestur med akrobatikk",
         price: "4 000 kr",
-        note: "1300 m.",
+        note: "Slepehøyde 1300 m.",
       },
     ],
   },
@@ -111,17 +115,12 @@ const priceGroups = [
     ],
   },
   {
-    title: "Årskort og fond",
+    title: "Årskort",
     rows: [
       { activity: "Årskort", price: "6 000 kr" },
       {
         activity: "Årskort ungdom t.o.m. 25 år, student eller vernepliktige",
         price: "3 000 kr",
-      },
-      {
-        activity: "Skadefondet",
-        price: "400 kr",
-        note: "Belastes kun på første start for året.",
       },
     ],
   },
@@ -243,6 +242,7 @@ export default function GlidingPage() {
 
       <TrainingContactBanner
         group="seilfly"
+        intro="Seilflyging er den rimeligste veien inn i luftsport, og et godt og mye brukt springbrett videre til andre sertifikater og flytyper."
         name="Jon Vedum"
         email="skolesjef.seil@drammenflyklubb.no"
       />
@@ -257,6 +257,9 @@ export default function GlidingPage() {
               <p className="mt-2 text-2xl font-semibold sm:text-3xl">
                 {item.value}
               </p>
+              {item.note && (
+                <p className="mt-1 text-sm text-[#4f5a54]">{item.note}</p>
+              )}
             </div>
           ))}
         </div>
@@ -343,10 +346,17 @@ export default function GlidingPage() {
 
       <section className="mx-auto grid max-w-7xl gap-5 px-5 pb-16 sm:px-8 lg:grid-cols-[1fr_1fr] lg:pb-24">
         <div className="grid gap-3 sm:grid-cols-2">
-          <DataCard label="MyWebLog" value="Meld deg på før flyging" />
-          <DataCard label="Første sertifikatsteg" value="Fly opp fra 16 år" />
+          <DataCard label="MyWebLog" value="Meld deg på i god tid" />
+          <DataCard
+            label="Første sertifikatsteg"
+            value="Solo fra fylte 14 år"
+          />
           <DataCard label="Instruktører" value="Ca. 15 frivillige" />
-          <DataCard label="Klubbdrift" value="Dugnad og bakketjeneste" />
+          <DataCard
+            label="Klubbdrift"
+            value="Utelukkende på dugnad"
+            description="Bistand med bakketjeneste og annet dugnadsarbeid legges til grunn for deltagelse."
+          />
         </div>
 
         <div className="rounded-lg border border-black/10 bg-white/70 p-6 sm:p-8">
