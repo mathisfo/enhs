@@ -144,8 +144,6 @@ model BookingSlot {
   // Lets admins pause new bookings without cancelling the slot.
   bookingOpen         Boolean    @default(true)
   status              SlotStatus @default(OPEN)
-  dutyPilotName       String?
-  dutyPilotEmail      String
   publicNote          String?
   internalNote        String?
   cancelReason        String?
@@ -155,12 +153,30 @@ model BookingSlot {
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 
-  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdById String?
   bookings    Booking[]
+  // Duty pilots (ASL – ansvarlig seilflyger). A slot can have several.
+  pilots      BookingSlotPilot[]
 
   @@index([startsAt])
   @@index([status, startsAt])
+}
+
+model BookingSlotPilot {
+  id             String   @id @default(cuid())
+  // Stored lowercased; used to send notifications and build the pilot's day.
+  email          String
+  name           String?
+  // MyWebLog user id when the pilot was picked from the ASL group.
+  myweblogUserId String?
+  createdAt      DateTime @default(now())
+
+  slot   BookingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  slotId String
+
+  @@unique([slotId, email])
+  @@index([email])
 }
 
 model Booking {

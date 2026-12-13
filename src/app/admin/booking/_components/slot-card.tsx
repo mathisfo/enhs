@@ -61,7 +61,9 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
   });
   const sendOverview = api.bookingAdmin.sendPilotOverview.useMutation({
     onSuccess: () =>
-      done(`Oversikt sendt til ${slot.dutyPilotName ?? slot.dutyPilotEmail}.`),
+      done(
+        `Oversikt sendt til ${slot.pilots.map((p) => p.name ?? p.email).join(", ")}.`,
+      ),
     onError: fail,
   });
   const completeSlot = api.bookingAdmin.completeSlot.useMutation({
@@ -78,7 +80,7 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
     onSuccess: (r) => {
       setCancelNote("");
       return done(
-        `Slot avlyst. ${r.cancelled} booking(er) avlyst og refundert, kunder og pilot er varslet.` +
+        `Slot avlyst. ${r.cancelled} booking(er) avlyst og refundert, kunder og ASL er varslet.` +
           (r.refundFailures
             ? `\n${r.refundFailures} refusjon(er) feilet – se «Trenger oppfølging».`
             : ""),
@@ -117,13 +119,21 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
             </span>
           </h3>
           <p className="mt-0.5 text-sm text-[#4f5a54]">
-            Pilot: {slot.dutyPilotName ? `${slot.dutyPilotName} · ` : ""}
-            <a
-              href={`mailto:${slot.dutyPilotEmail}`}
-              className="underline decoration-black/20 hover:decoration-black"
-            >
-              {slot.dutyPilotEmail}
-            </a>
+            Vakthavende ASL:{" "}
+            {slot.pilots.length === 0
+              ? "ingen"
+              : slot.pilots.map((p, i) => (
+                  <span key={p.id}>
+                    {i > 0 ? ", " : ""}
+                    <a
+                      href={`mailto:${p.email}`}
+                      title={p.email}
+                      className="underline decoration-black/20 hover:decoration-black"
+                    >
+                      {p.name ?? p.email}
+                    </a>
+                  </span>
+                ))}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -207,7 +217,7 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
             sendOverview.mutate({ slotId: slot.id });
           }}
         >
-          Send oversikt til pilot
+          Send oversikt til ASL
         </button>
         {isOpen && (
           <>
@@ -311,7 +321,7 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
             e.preventDefault();
             if (
               confirm(
-                `${CANCELLATION_REASON_LABELS[mode]}?\n\nAlle bookinger refunderes og kunder + pilot varsles.`,
+                `${CANCELLATION_REASON_LABELS[mode]}?\n\nAlle bookinger refunderes og kunder + ASL varsles.`,
               )
             ) {
               clear();

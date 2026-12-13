@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { osloDateKey, osloTimeKey } from "@/lib/booking/oslo-time";
-import { PilotFields } from "./pilot-fields";
+import { type DutyPilot, PilotFields } from "./pilot-fields";
 import {
   type AdminSlot,
   inputClass,
@@ -20,8 +20,7 @@ export type SlotEditData = {
   capacity: number;
   allowAerobatic: boolean;
   bookingOpen: boolean;
-  dutyPilotName: string | null;
-  dutyPilotEmail: string;
+  dutyPilots: DutyPilot[];
   publicNote: string | null;
   internalNote: string | null;
 };
@@ -43,8 +42,9 @@ export function SlotEditForm({
   const [capacity, setCapacity] = useState(slot.capacity);
   const [allowAerobatic, setAllowAerobatic] = useState(slot.allowAerobatic);
   const [bookingOpen, setBookingOpen] = useState(slot.bookingOpen);
-  const [pilotName, setPilotName] = useState(slot.dutyPilotName ?? "");
-  const [pilotEmail, setPilotEmail] = useState(slot.dutyPilotEmail);
+  const [dutyPilots, setDutyPilots] = useState<DutyPilot[]>(() =>
+    slot.pilots.map((p) => ({ email: p.email, name: p.name })),
+  );
   const [publicNote, setPublicNote] = useState(slot.publicNote ?? "");
   const [internalNote, setInternalNote] = useState(slot.internalNote ?? "");
 
@@ -67,8 +67,7 @@ export function SlotEditForm({
           capacity,
           allowAerobatic,
           bookingOpen,
-          dutyPilotName: optionalText(pilotName),
-          dutyPilotEmail: pilotEmail.trim(),
+          dutyPilots,
           publicNote: optionalText(publicNote),
           internalNote: optionalText(internalNote),
         });
@@ -150,10 +149,8 @@ export function SlotEditForm({
 
       <PilotFields
         idPrefix={`edit-${slot.id}`}
-        name={pilotName}
-        email={pilotEmail}
-        onNameChange={setPilotName}
-        onEmailChange={setPilotEmail}
+        value={dutyPilots}
+        onChange={setDutyPilots}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">

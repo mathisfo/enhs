@@ -21,6 +21,7 @@ import {
   BookingError,
   updateSlot,
 } from "@/server/booking/service";
+import { getAslPilots } from "@/server/myweblog/asl";
 import { isVippsConfigured } from "@/server/payments";
 import { type Prisma } from "../../../../generated/prisma";
 
@@ -32,11 +33,15 @@ const slotFields = z.object({
   capacity: z.number().int().min(1).max(50),
   allowAerobatic: z.boolean(),
   bookingOpen: z.boolean(),
-  dutyPilotName: z.string().trim().max(120).nullish(),
-  dutyPilotEmail: z
-    .string()
-    .trim()
-    .email("Ugyldig e-post til vakthavende pilot"),
+  dutyPilots: z
+    .array(
+      z.object({
+        email: z.string().trim().email("Ugyldig e-post til vakthavende ASL"),
+        name: z.string().trim().max(120).nullish(),
+      }),
+    )
+    .min(1, "Velg minst én vakthavende ASL")
+    .max(8),
   publicNote: z.string().trim().max(1000).nullish(),
   internalNote: z.string().trim().max(2000).nullish(),
 });
@@ -64,7 +69,10 @@ export const bookingAdminRouter = createTRPCRouter({
     .query(({ ctx, input }) =>
       ctx.db.bookingSlot.findMany({
         where: { startsAt: { gte: input.from, lt: input.to } },
-        include: { bookings: { orderBy: { createdAt: "asc" } } },
+        include: {
+          bookings: { orderBy: { createdAt: "asc" } },
+          pilots: { orderBy: { createdAt: "asc" } },
+        },
         orderBy: { startsAt: "asc" },
       }),
     ),
@@ -133,16 +141,43 @@ export const bookingAdminRouter = createTRPCRouter({
       withBookingErrors(() => sendPilotOverview(input.slotId)),
     ),
 
-  /** Previously used duty pilots, for autocomplete. */
-  pilots: adminProcedure.query(async ({ ctx }) => {
-    const rows = await ctx.db.bookingSlot.findMany({
-      distinct: ["dutyPilotEmail"],
-      select: { dutyPilotEmail: true, dutyPilotName: true },
-      orderBy: { startsAt: "desc" },
-      take: 50,
-    });
-    return rows;
-  }),
+  /**
+   * ASLs that can be duty pilot, from the ASL group in MyWebLog. If MyWebLog
+   * isn't configured or fails, previously used pilots are offered instead and
+   * the admin may type in others.
+   */
+  aslPilots: adminProcedure
+    .input(z.object({ refresh: z.boolean().default(false) }).optional())
+    .query(async ({ ctx, input }) => {
+      const result = await getAslPilots({ fresh: input?.refresh });
+      if (result.status === "ok") {
+        return {
+          source: "myweblog" as const,
+          message: null,
+          pilots: result.pilots,
+        };
+      }
+      const previous = await ctx.db.bookingSlotPilot.findMany({
+        distinct: ["email"],
+        orderBy: { createdAt: "desc" },
+        take: 50,
+      });
+      return {
+        source: "manual" as const,
+        message:
+          result.status === "unconfigured"
+            ? "MyWebLog er ikke konfigurert (MY_WEBLOG_USERS_API_KEY)."
+            : `Kunne ikke hente ASLer fra MyWebLog: ${result.message}`,
+        pilots: previous
+          .map((p) => ({
+            myweblogUserId: p.myweblogUserId,
+            name: p.name ?? p.email,
+            email: p.email,
+            phone: null as string | null,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, "nb")),
+      };
+    }),
 
   listBookings: adminProcedure
     .input(
