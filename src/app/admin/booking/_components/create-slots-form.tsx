@@ -17,7 +17,7 @@ import {
   useInvalidateBookingAdmin,
   useNotice,
 } from "./shared";
-import { PilotFields } from "./pilot-fields";
+import { type DutyPilot, PilotFields } from "./pilot-fields";
 
 const MAX_TIMES = 48;
 
@@ -39,8 +39,7 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
   const [capacity, setCapacity] = useState(1);
   const [allowAerobatic, setAllowAerobatic] = useState(true);
   const [bookingOpen, setBookingOpen] = useState(true);
-  const [pilotName, setPilotName] = useState("");
-  const [pilotEmail, setPilotEmail] = useState("");
+  const [dutyPilots, setDutyPilots] = useState<DutyPilot[]>([]);
   const [publicNote, setPublicNote] = useState("");
   const [internalNote, setInternalNote] = useState("");
 
@@ -51,7 +50,7 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
   const createSlots = api.bookingAdmin.createSlots.useMutation({
     onSuccess: async (created) => {
       ok(
-        `${created.length} slot${created.length === 1 ? "" : "s"} frigitt ${formatOsloDate(osloToUtc(date, "12:00"))}. Vakthavende pilot er varslet på e-post.`,
+        `${created.length} slot${created.length === 1 ? "" : "s"} frigitt ${formatOsloDate(osloToUtc(date, "12:00"))}. Vakthavende ASL er varslet på e-post.`,
       );
       setTimes([]);
       await invalidate();
@@ -81,7 +80,7 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
     <section className={`${cardClass} p-4 sm:p-6`}>
       <h2 className="text-xl font-semibold">Frigi nye slots</h2>
       <p className="mt-1 text-sm text-[#4f5a54]">
-        Velg dato og klokkeslett. Vakthavende pilot får en e-post med oversikt
+        Velg dato og klokkeslett. Vakthavende ASL får en e-post med oversikt
         over dagen når slots frigis, og ved alle senere endringer og bookinger.
       </p>
 
@@ -101,8 +100,7 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
             capacity,
             allowAerobatic,
             bookingOpen,
-            dutyPilotName: pilotName.trim(),
-            dutyPilotEmail: pilotEmail.trim(),
+            dutyPilots,
             publicNote: optionalText(publicNote),
             internalNote: optionalText(internalNote),
           });
@@ -275,10 +273,8 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
 
         <PilotFields
           idPrefix="create"
-          name={pilotName}
-          email={pilotEmail}
-          onNameChange={setPilotName}
-          onEmailChange={setPilotEmail}
+          value={dutyPilots}
+          onChange={setDutyPilots}
         />
 
         <div className="grid gap-3 sm:grid-cols-2">

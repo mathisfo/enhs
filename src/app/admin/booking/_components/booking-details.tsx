@@ -242,8 +242,7 @@ function BookingEditForm({ booking }: { booking: BookingDetail }) {
         />
       </label>
       <p className="text-xs text-[#6f7d72]">
-        Vakthavende pilot får e-post om endringen. Kunden varsles ikke
-        automatisk.
+        Vakthavende ASL får e-post om endringen. Kunden varsles ikke automatisk.
       </p>
       <Notice notice={notice} onClose={clear} />
       <button

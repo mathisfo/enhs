@@ -175,10 +175,13 @@ Har du ikke bedt om denne e-posten, kan du se bort fra den.${CLUB_SIGNATURE}`,
 }
 
 // ---------------------------------------------------------------------------
-// Vakthavende pilot
+// Vakthavende pilot (ASL)
 // ---------------------------------------------------------------------------
 
-export type PilotDaySlot = BookingSlot & { bookings: Booking[] };
+export type PilotDaySlot = BookingSlot & {
+  bookings: Booking[];
+  pilots: { email: string; name: string | null }[];
+};
 
 function pilotOverviewText(slots: PilotDaySlot[]): string {
   if (slots.length === 0) return "Ingen slots.";
@@ -188,10 +191,11 @@ function pilotOverviewText(slots: PilotDaySlot[]): string {
         (b) => b.status === "CONFIRMED" || b.status === "COMPLETED",
       );
       const header = `${formatOsloTime(slot.startsAt)} (${slot.durationMinutes} min) – ${active.length}/${slot.capacity} booket${slot.status === "CANCELLED" ? " – AVLYST" : slot.status === "COMPLETED" ? " – GJENNOMFØRT" : ""}`;
+      const pilots = `  ASL: ${slot.pilots.map((p) => p.name ?? p.email).join(", ")}`;
       const body = active.length
         ? active.map(pilotLine).join("\n")
         : "  Ingen bookinger ennå.";
-      return `${header}\n${body}`;
+      return `${header}\n${pilots}\n${body}`;
     })
     .join("\n\n");
 }
@@ -201,8 +205,9 @@ function adminCopy(): string[] {
 }
 
 /**
- * Notifies the duty pilot about a change, always including the pilot's full
- * up-to-date programme for that day so a single e-mail is enough.
+ * Notifies a duty pilot (ASL) about a change, always including the pilot's full
+ * up-to-date programme for that day so a single e-mail is enough. With several
+ * ASLs on a slot only one of the e-mails should copy the admin (`copyAdmin`).
  */
 export async function emailPilotUpdate(opts: {
   pilotEmail: string;
@@ -211,15 +216,16 @@ export async function emailPilotUpdate(opts: {
   headline: string;
   details?: string;
   daySlots: PilotDaySlot[];
+  copyAdmin?: boolean;
 }) {
   return sendEmail({
-    to: [opts.pilotEmail, ...adminCopy()],
+    to: [opts.pilotEmail, ...(opts.copyAdmin === false ? [] : adminCopy())],
     subject: `[Opplevelsestur] ${opts.headline} – ${formatOsloDate(opts.date)}`,
     text: `Hei${opts.pilotName ? ` ${opts.pilotName}` : ""}!
 
 ${opts.headline}.
 ${opts.details ? `\n${opts.details}\n` : ""}
-Oppdatert oversikt for ${formatOsloDate(opts.date)} der du er vakthavende pilot:
+Oppdatert oversikt for ${formatOsloDate(opts.date)} der du er vakthavende ASL:
 
 ${pilotOverviewText(opts.daySlots)}
 
