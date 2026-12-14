@@ -2,6 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { DataCard } from "@/app/_components/data-card";
+import {
+  FrequentlyAskedQuestions,
+  type FrequentlyAskedQuestion,
+} from "@/app/_components/frequently-asked-questions";
 import { PriceTable } from "@/app/_components/price-table";
 import { SiteHeader } from "@/app/_components/site-header";
 import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
@@ -123,6 +127,67 @@ const priceGroups = [
         price: "3 000 kr",
       },
     ],
+  },
+];
+
+const GLIDER_GROUP_EMAIL = "seilfly.drammenflyklubb@gmail.com";
+
+const gettingStartedQuestions: FrequentlyAskedQuestion[] = [
+  {
+    question: "Hvordan avtaler jeg en introduksjonstur?",
+    answer: (
+      <>
+        Send en e-post til{" "}
+        <a
+          href={`mailto:${GLIDER_GROUP_EMAIL}`}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {GLIDER_GROUP_EMAIL}
+        </a>{" "}
+        og si hvilken dag du vil komme, så gir vi beskjed til instruktørene som
+        har ansvaret den dagen. Introturer kan tas alle dager vi har aktivitet,
+        vanligvis onsdag ettermiddag og i helgene i sesongen. Introduksjonsturen
+        bookes ikke i bookingkalenderen – den er for opplevelsesturer.
+      </>
+    ),
+  },
+  {
+    question: "Hva er forskjellen på introduksjonstur og opplevelsestur?",
+    answer:
+      "Introduksjonsturen er for deg som vil teste seilflyging som sport, med tanke på opplæring og sertifikat. Du er med på hele flydagen – briefing, klargjøring av fly, bakkearbeid og nedrigg – og blir kjent med elevene og instruktørene. Opplevelsesturen er en ren passasjertur, ofte gitt som gave, der du møter opp til avtalt tid.",
+  },
+  {
+    question: "Hvor mange introduksjonsturer kan jeg ta?",
+    answer:
+      "Du kan ta inntil fem introduksjonsturer, gjerne flere på samme dag. Etter det må du melde deg inn i klubben for å fortsette.",
+  },
+  {
+    question: "Kan barn og ungdom begynne?",
+    answer:
+      "Ja. Organisert opplæring starter normalt fra 13 år, og du kan fly solo fra fylte 14 år. Ungdom til og med 25 år betaler 400 kr for introduksjonstur og har rabattert årskort. Foresatte må samtykke, og det fungerer ofte best at de er med første gang.",
+  },
+  {
+    question: "Når starter neste kurs?",
+    answer:
+      "Seilflyskolen har ingen faste kursstarter. Opplæringen skjer løpende når du flyr, så du kan begynne når som helst i sesongen, som vanligvis varer fra mai til oktober. Ta kontakt med skolesjefen for en prat om oppstart.",
+  },
+  {
+    question: "Hvordan melder jeg meg inn i klubben?",
+    answer: (
+      <>
+        Innmelding gjøres på{" "}
+        <a
+          href="https://www.minidrett.no"
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          minidrett.no
+        </a>{" "}
+        – søk opp Drammen Flyklubb. Ta gjerne kontakt med skolesjefen samtidig,
+        så hjelper vi deg videre.
+      </>
+    ),
   },
 ];
 
@@ -373,6 +438,11 @@ export default function GlidingPage() {
           </ul>
         </div>
       </section>
+
+      <FrequentlyAskedQuestions
+        heading="Komme i gang med seilfly."
+        questions={gettingStartedQuestions}
+      />
 
       <section className="bg-white/55 px-5 py-12 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">

@@ -1,6 +1,16 @@
 import Image from "next/image";
+import Link from "next/link";
 
+import {
+  FrequentlyAskedQuestions,
+  type FrequentlyAskedQuestion,
+} from "@/app/_components/frequently-asked-questions";
 import { SiteHeader } from "@/app/_components/site-header";
+
+const GLIDER_GROUP_EMAIL = "seilfly.drammenflyklubb@gmail.com";
+const POWERED_AIRCRAFT_GROUP_EMAIL = "leder.motor@drammenflyklubb.no";
+const POWERED_AIRCRAFT_INSTRUCTOR_PHONE = "+47 977 87 622";
+const POWERED_AIRCRAFT_INSTRUCTOR_PHONE_HREF = "tel:+4797787622";
 
 const giftOptions = [
   {
@@ -15,6 +25,7 @@ const giftOptions = [
     details: [
       "Standard opplevelsestur: NOK 2 000",
       "Akrobatikktur: NOK 4 000",
+      "Printbart gavekort uten fast dato og uten utløpsdato",
       "Tilpasses etter vær, kapasitet og ønsker",
     ],
     href: "/gave/seilfly/opplevelsestur",
@@ -23,21 +34,119 @@ const giftOptions = [
   },
   {
     title: "Flyleksjon og pilot for en dag",
-    eyebrow: "Motorfly via YouWish",
-    price: "2 399 kr",
-    duration: "Ca. 30 minutter",
+    eyebrow: "Motorfly – direkte eller via YouWish",
+    price: "Fra 2 399 kr",
+    duration: "35 eller 60 minutter",
     image: "/ln-dfm.jpg",
     alt: "Hangar ved Hokksund flyplass",
     description:
       "En introduksjon til motorfly der gavemottakeren får briefing, flytur og mulighet til å kjenne på pilotrollen sammen med erfaren pilot.",
     details: [
-      "For én person, fra 18 år",
+      "35 minutter: NOK 2 399 · 60 minutter: NOK 3 000",
+      "For én person, fra 13 år med samtykke fra foresatte",
       "Gjennomføres når vær og drift tillater det",
-      "Digitalt gavekort kan leveres raskt via YouWish",
+      "Digitalt gavekort kan leveres raskt via YouWish, eller bestill direkte hos Motorgruppa",
     ],
     href: "https://youwish.no/opplevelser/provefly-et-motorfly",
     cta: "Kjøp motorflygave",
     external: true,
+  },
+];
+
+const giftQuestions: FrequentlyAskedQuestion[] = [
+  {
+    question: "Kan jeg kjøpe gavekort på seilflytur uten å velge dato?",
+    answer: (
+      <>
+        Ja. Send en e-post til Seilflygruppa på{" "}
+        <a
+          href={`mailto:${GLIDER_GROUP_EMAIL}`}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {GLIDER_GROUP_EMAIL}
+        </a>{" "}
+        med navnet som skal stå på gavekortet, om det gjelder standardtur eller
+        akrobatikk, og navn, adresse, e-post og telefonnummer til den som
+        betaler. Du får tilsendt et digitalt gavekort du kan printe ut, og
+        faktura fra klubbens kasserer på e-post. Mottakeren avtaler tidspunkt
+        selv senere.
+      </>
+    ),
+  },
+  {
+    question: "Har gavekortet en utløpsdato?",
+    answer:
+      "Nei, gavekortene for seilflytur har ingen utløpsdato. Mottakeren kan fly når det passer, for eksempel neste sesong.",
+  },
+  {
+    question: "Når på året kan gavekortet brukes?",
+    answer:
+      "Klubben har aktivitet hele året, men på grunn av været flyr vi klart mest fra slutten av april og ut september/oktober. Om vinteren er været ofte for dårlig til å fly. Seilflygruppa flyr vanligvis onsdag ettermiddag og i helgene.",
+  },
+  {
+    question: "Kan mottakeren bytte fra standardtur til akrobatikk?",
+    answer:
+      "Ja. Gi beskjed på forhånd, fordi ikke alle instruktører flyr akrobatikk. Mellomlegget på 2 000 kr betales på samme måte som gavekortet.",
+  },
+  {
+    question:
+      "Jeg har fått gavekort fra YouWish («Flyleksjon og pilot for en dag»). Hvordan bestiller jeg tid?",
+    answer: (
+      <>
+        Send verdibevisnummeret fra gavekortet til Motorgruppa på{" "}
+        <a
+          href={`mailto:${POWERED_AIRCRAFT_GROUP_EMAIL}`}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {POWERED_AIRCRAFT_GROUP_EMAIL}
+        </a>
+        , sammen med telefonnummeret ditt og dager som passer. Piloten tar
+        kontakt for å avtale tidspunkt. Du kan også ringe instruktør Mahmood
+        Akbar på{" "}
+        <a
+          href={POWERED_AIRCRAFT_INSTRUCTOR_PHONE_HREF}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {POWERED_AIRCRAFT_INSTRUCTOR_PHONE}
+        </a>
+        . YouWish-opplevelsen kan ikke bookes i seilflyets bookingkalender.
+        Avtalt tidspunkt er væravhengig, så sett av litt fleksibilitet.
+      </>
+    ),
+  },
+  {
+    question: "Kan jeg kjøpe motorflytur direkte hos dere uten YouWish?",
+    answer: (
+      <>
+        Ja. En tur med instruktør i Cessna 172 koster 2 399 kr for 35 minutter
+        og 3 000 kr for 60 minutter, og mottakeren får prøve å fly selv. Ta
+        kontakt med Motorgruppa på{" "}
+        <a
+          href={`mailto:${POWERED_AIRCRAFT_GROUP_EMAIL}`}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {POWERED_AIRCRAFT_GROUP_EMAIL}
+        </a>
+        .
+      </>
+    ),
+  },
+  {
+    question: "Hvor gammel må man være?",
+    answer: (
+      <>
+        Motorflyturen passer fra 13 år med samtykke fra foresatte. For barn og
+        unge som vil prøve seilflyging som sport, anbefaler vi en{" "}
+        <Link
+          href="/seilfly#priser"
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          introduksjonstur
+        </Link>{" "}
+        (400 kr for ungdom), der de er med på hele flydagen. Alle under 18 år
+        trenger samtykke fra foresatte.
+      </>
+    ),
   },
 ];
 
@@ -142,6 +251,12 @@ export default function GiftPage() {
           ))}
         </div>
       </section>
+      <FrequentlyAskedQuestions
+        heading="Gavekort, sesong og bestilling."
+        intro="Svar på det vi oftest får spørsmål om fra dere som vil gi bort en flytur, eller som har fått en i gave."
+        questions={giftQuestions}
+      />
+
       <footer className="border-t border-black/10 bg-white/55 px-5 py-12 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div>

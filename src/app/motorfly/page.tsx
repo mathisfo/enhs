@@ -1,5 +1,10 @@
 import Image from "next/image";
 
+import {
+  FrequentlyAskedQuestions,
+  type FrequentlyAskedQuestion,
+} from "@/app/_components/frequently-asked-questions";
+import { PriceTable } from "@/app/_components/price-table";
 import { SiteHeader } from "@/app/_components/site-header";
 import { TrainingContactBanner } from "@/app/_components/training-contact-banner";
 
@@ -16,11 +21,85 @@ const activityCards = [
   },
   {
     title: "Prøvetime",
-    text: "En prøvetime er en uforpliktende og lærerik måte å finne ut om flyging kan være hobby, lidenskap eller yrkesvei. Mange opplever at det gir mersmak.",
+    text: "En prøvetime er en uforpliktende og lærerik måte å finne ut om flyging kan være hobby, lidenskap eller yrkesvei. Du flyr sammen med instruktør og får prøve å fly selv. Mange opplever at det gir mersmak.",
   },
   {
     title: "Skolefly",
     text: "Klubbens skolefly er en Cessna 172SP med Garmin 1000 glasscockpit. Flytypen er svært godt egnet til skoleflyging og vanlig klubbflyging.",
+  },
+];
+
+const trialLessonPrices = [
+  {
+    activity: "Prøvetime 35 minutter",
+    price: "2 399 kr",
+    note: "Samme tur som «Flyleksjon og pilot for en dag» hos YouWish.",
+  },
+  {
+    activity: "Prøvetime 60 minutter",
+    price: "3 000 kr",
+  },
+];
+
+const POWERED_AIRCRAFT_GROUP_EMAIL = "leder.motor@drammenflyklubb.no";
+
+const poweredAircraftQuestions: FrequentlyAskedQuestion[] = [
+  {
+    question:
+      "Jeg har fått gavekort fra YouWish («Flyleksjon og pilot for en dag»). Hvordan bestiller jeg tid?",
+    answer: (
+      <>
+        Send verdibevisnummeret fra gavekortet til{" "}
+        <a
+          href={`mailto:${POWERED_AIRCRAFT_GROUP_EMAIL}`}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {POWERED_AIRCRAFT_GROUP_EMAIL}
+        </a>
+        , sammen med telefonnummeret ditt og dager som passer. Piloten tar
+        kontakt for å avtale tidspunkt. Du kan også ringe instruktør Mahmood
+        Akbar direkte på{" "}
+        <a
+          href="tel:+4797787622"
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          +47 977 87 622
+        </a>
+        . YouWish-turen bookes ikke i bookingkalenderen på nettsiden, den er
+        bare for seilfly.
+      </>
+    ),
+  },
+  {
+    question: "Kan jeg få tid på kort varsel?",
+    answer:
+      "Ta gjerne kontakt i god tid, siden instruktørene flyr på dugnad. Avtalt tidspunkt er alltid væravhengig, så vi kan ikke garantere det, men det er sjelden et stort problem å finne en ny dag.",
+  },
+  {
+    question: "Får jeg fly selv?",
+    answer:
+      "Ja. Alle prøvetimer flys med instruktør, og du får prøve å styre flyet selv. Turen og varigheten kan skreddersys etter ønske – avtal med instruktøren hva du vil få ut av den.",
+  },
+  {
+    question: "Hvor gammel må man være?",
+    answer: "Prøvetime passer fra 13 år med samtykke fra foresatte.",
+  },
+  {
+    question: "Hva koster det å ta sertifikat, og når kan jeg starte?",
+    answer: (
+      <>
+        Teoriundervisningen starter vanligvis i september eller oktober, med
+        praktisk flyging påfølgende vår. Kontakt skolesjef Oddvar Grøstad på{" "}
+        <a
+          href="mailto:skolesjef.motor@drammenflyklubb.no"
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          skolesjef.motor@drammenflyklubb.no
+        </a>{" "}
+        for priser, oppstart og en prat om opplegget. Mange starter med en
+        prøvetime.
+      </>
+    ),
   },
 ];
 
@@ -182,6 +261,32 @@ export default function MotorflyPage() {
         email="skolesjef.motor@drammenflyklubb.no"
       />
 
+      <section
+        id="provetime"
+        className="mx-auto grid max-w-7xl gap-8 px-5 pb-16 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:pb-24"
+      >
+        <div>
+          <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
+            Prøvetime
+          </p>
+          <h2 className="mt-4 text-4xl leading-tight font-semibold sm:text-5xl">
+            Prøv å fly Cessna 172 med instruktør.
+          </h2>
+          <p className="mt-6 leading-7 text-[#4f5a54]">
+            Prøvetimen kan kjøpes direkte hos Motorgruppa, til deg selv eller
+            som gave, eller som gavekort via YouWish. Ta kontakt på{" "}
+            <a
+              href={`mailto:${POWERED_AIRCRAFT_GROUP_EMAIL}`}
+              className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+            >
+              {POWERED_AIRCRAFT_GROUP_EMAIL}
+            </a>{" "}
+            for å avtale tid.
+          </p>
+        </div>
+        <PriceTable title="Priser prøvetime" rows={trialLessonPrices} />
+      </section>
+
       <section className="border-y border-black/10 bg-white/55">
         <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-black/10 px-5 sm:grid-cols-4 sm:divide-y-0 sm:px-8">
           {highlights.map((item) => (
@@ -273,6 +378,11 @@ export default function MotorflyPage() {
           </div>
         </div>
       </section>
+
+      <FrequentlyAskedQuestions
+        heading="Prøvetime, gavekort og oppstart."
+        questions={poweredAircraftQuestions}
+      />
 
       <section className="bg-[#13251f] px-5 py-16 text-white sm:px-8 lg:py-24">
         <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.75fr_1.25fr]">

@@ -1,7 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import {
+  FrequentlyAskedQuestions,
+  type FrequentlyAskedQuestion,
+} from "@/app/_components/frequently-asked-questions";
 import { SiteHeader } from "@/app/_components/site-header";
+
+const GLIDER_GROUP_EMAIL = "seilfly.drammenflyklubb@gmail.com";
 
 const tourOptions = [
   {
@@ -45,6 +51,83 @@ const requirements = [
   "Maks vekt på passasjer er 110 kg.",
   "Det stilles krav til edruelighet og normalt god fysisk form.",
   "Ved akrotur er fysisk form ekstra viktig, fordi kroppen utsettes for større påkjenninger.",
+];
+
+const experienceQuestions: FrequentlyAskedQuestion[] = [
+  {
+    question: "Hvor møter vi, og hvor lang tid må vi sette av?",
+    answer:
+      "Hokksund flyplass, Flyplassveien 48, 3302 Hokksund. Møt ved benkene foran klubbhuset ved parkeringsplassen, der noen fra klubben tar dere imot. Tidspunktet dere avtaler er oppmøtetidspunkt. Beregn ca. én time totalt, noen ganger litt mer avhengig av forholdene den dagen.",
+  },
+  {
+    question: "Når på året flyr dere?",
+    answer:
+      "Klubben har aktivitet hele året, men på grunn av været flyr vi klart mest fra slutten av april og ut september/oktober. Seilflygruppa flyr vanligvis onsdag ettermiddag, lørdag og søndag. Om vinteren er været ofte for dårlig til å fly. Ledige tider legges ut i bookingkalenderen fortløpende gjennom sesongen.",
+  },
+  {
+    question: "Kan jeg kjøpe et gavekort uten å velge dato nå?",
+    answer: (
+      <>
+        Ja. Send en e-post til{" "}
+        <a
+          href={`mailto:${GLIDER_GROUP_EMAIL}`}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {GLIDER_GROUP_EMAIL}
+        </a>{" "}
+        med navnet som skal stå på gavekortet, type tur (standard eller
+        akrobatikk, gjerne flere turer), og navn, adresse, e-post og
+        telefonnummer til den som betaler. Du får et digitalt, printbart
+        gavekort og faktura på e-post. Gavekortet har ingen utløpsdato, og
+        mottakeren avtaler tidspunkt selv. Oppgi gavekortnummeret når turen skal
+        avtales.
+      </>
+    ),
+  },
+  {
+    question: "Hva skjer hvis været ikke tillater flyging?",
+    answer:
+      "Vi tar normalt en endelig avgjørelse én eller to dager før. Kraftig sidevind, lave skyer eller tåke og vedvarende regn gjør at vi blir på bakken. Da finner vi en ny dato sammen med deg, eller du får pengene tilbake om du ønsker det.",
+  },
+  {
+    question: "Hvordan forbereder jeg meg?",
+    answer:
+      "Vær uthvilt, spis lett og drikk godt i forkant. På varme dager er det lurt med lette klær, vannflaske og solbriller – cockpit blir varmere enn lufta ute, og friskluften kan justeres underveis.",
+  },
+  {
+    question: "Kan barn og ungdom være med?",
+    answer: (
+      <>
+        Alle under 18 år trenger samtykke fra foresatte. Vil ungdommen prøve
+        seilflyging som sport, anbefaler vi heller en{" "}
+        <Link
+          href="/seilfly#priser"
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          introduksjonstur
+        </Link>{" "}
+        til 400 kr for ungdom. Da er de med på hele flydagen, fra briefing og
+        klargjøring til bakkearbeid og nedrigg.
+      </>
+    ),
+  },
+  {
+    question:
+      "Kan vi være flere, for eksempel et utdrikningslag eller en bedrift?",
+    answer: (
+      <>
+        Ja, vi tar gjerne imot grupper, både på vanlige flydager og på egne
+        dager. Ta kontakt på{" "}
+        <a
+          href={`mailto:${GLIDER_GROUP_EMAIL}`}
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          {GLIDER_GROUP_EMAIL}
+        </a>{" "}
+        for et opplegg og tidspunkt som passer.
+      </>
+    ),
+  },
 ];
 
 export default function GliderExperienceGiftPage() {
@@ -200,6 +283,11 @@ export default function GliderExperienceGiftPage() {
           </ul>
         </div>
       </section>
+
+      <FrequentlyAskedQuestions
+        heading="Praktisk før turen."
+        questions={experienceQuestions}
+      />
     </main>
   );
 }
