@@ -82,7 +82,8 @@ const poweredAircraftQuestions: FrequentlyAskedQuestion[] = [
   },
   {
     question: "Hvor gammel må man være?",
-    answer: "Prøvetime passer fra 13 år med samtykke fra foresatte.",
+    answer:
+      "Prøvetimen har samme vilkår som «Flyleksjon og pilot for en dag» hos YouWish, og er for deltakere fra 18 år. Yngre som vil prøve flyging, kan ta en introduksjonstur i seilfly.",
   },
   {
     question: "Hva koster det å ta sertifikat, og når kan jeg starte?",

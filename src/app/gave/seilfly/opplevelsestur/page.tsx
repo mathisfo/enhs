@@ -6,6 +6,7 @@ import {
   type FrequentlyAskedQuestion,
 } from "@/app/_components/frequently-asked-questions";
 import { SiteHeader } from "@/app/_components/site-header";
+import { MAX_PASSENGER_WEIGHT_KG } from "@/lib/booking/config";
 
 const GLIDER_GROUP_EMAIL = "seilfly.drammenflyklubb@gmail.com";
 
@@ -48,7 +49,7 @@ const flow = [
 const requirements = [
   "Seilflyene som brukes er ASK-21, et solid toseters glassfiberfly der passasjeren sitter foran og instruktøren bak.",
   "Personer over 2 meter kan få utfordringer med plass i cockpit.",
-  "Maks vekt på passasjer er 110 kg.",
+  `Maks vekt på passasjer er ${MAX_PASSENGER_WEIGHT_KG} kg.`,
   "Det stilles krav til edruelighet og normalt god fysisk form.",
   "Ved akrotur er fysisk form ekstra viktig, fordi kroppen utsettes for større påkjenninger.",
 ];

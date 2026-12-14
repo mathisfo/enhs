@@ -17,7 +17,7 @@ export const BOOKING_CUTOFF_HOURS = 3;
  */
 export const PAYMENT_HOLD_MINUTES = 15;
 
-export const MAX_PASSENGER_WEIGHT_KG = 110;
+export const MAX_PASSENGER_WEIGHT_KG = 105;
 
 export const EXPERIENCE_TYPES = ["STANDARD", "AEROBATIC"] as const;
 export type ExperienceTypeKey = (typeof EXPERIENCE_TYPES)[number];

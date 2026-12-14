@@ -43,7 +43,7 @@ const giftOptions = [
       "En introduksjon til motorfly der gavemottakeren får briefing, flytur og mulighet til å kjenne på pilotrollen sammen med erfaren pilot.",
     details: [
       "35 minutter: NOK 2 399 · 60 minutter: NOK 3 000",
-      "For én person, fra 13 år med samtykke fra foresatte",
+      "For én person, fra 18 år",
       "Gjennomføres når vær og drift tillater det",
       "Digitalt gavekort kan leveres raskt via YouWish, eller bestill direkte hos Motorgruppa",
     ],
@@ -135,8 +135,8 @@ const giftQuestions: FrequentlyAskedQuestion[] = [
     question: "Hvor gammel må man være?",
     answer: (
       <>
-        Motorflyturen passer fra 13 år med samtykke fra foresatte. For barn og
-        unge som vil prøve seilflyging som sport, anbefaler vi en{" "}
+        Motorflyturen har samme vilkår som hos YouWish og er for deltakere fra
+        18 år. For barn og unge som vil prøve flyging, anbefaler vi en{" "}
         <Link
           href="/seilfly#priser"
           className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
