@@ -64,7 +64,7 @@ må nøklene være satt, ellers kan det ikke bookes.
 - Priser: standard 2 000 kr, akrobatikk 4 000 kr (prisen lagres på bookingen ved bestilling).
 - Avbestilling med full refusjon: mer enn 24 timer før. Kunden kan også flytte bookingen innenfor
   samme frist.
-- Booking stenger 3 timer før start. Maks passasjervekt 110 kg.
+- Booking stenger 3 timer før start. Maks passasjervekt 105 kg.
 - Et slot har kapasitet 1 som standard (kan endres per slot).
 - Avlysning pga. vær eller av klubben gir alltid full refusjon. Ved no-show velger admin selv om
   beløpet trekkes eller refunderes.

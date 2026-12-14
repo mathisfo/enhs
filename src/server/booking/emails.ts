@@ -4,6 +4,7 @@ import {
   CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
   formatNok,
+  MAX_PASSENGER_WEIGHT_KG,
 } from "@/lib/booking/config";
 import {
   formatOsloDate,
@@ -59,7 +60,7 @@ ${bookingSummary(b)}
 ${b.slot.publicNote ? `\nInformasjon: ${b.slot.publicNote}\n` : ""}
 Beløpet er reservert i Vipps og trekkes først når turen er gjennomført. Blir turen avlyst på grunn av vær, frigis/refunderes hele beløpet.
 
-Møt opp på Hokksund flyplass i god tid før avtalt tidspunkt. Maks vekt for passasjer er 110 kg.
+Møt opp på Hokksund flyplass i god tid før avtalt tidspunkt. Maks vekt for passasjer er ${MAX_PASSENGER_WEIGHT_KG} kg.
 
 Administrer bookingen din (endre opplysninger, legg til kommentar eller avbestill):
 ${manageUrl(token)}

@@ -87,7 +87,15 @@ export default function BookingPage() {
               Gi bort en tur?
             </h2>
             <p className="mt-2">
-              Skriv i kommentarfeltet at turen er en gave. Les mer om turene på{" "}
+              Skriv i kommentarfeltet at turen er en gave. Vil du heller gi et
+              gavekort uten fast dato, finner du fremgangsmåten under{" "}
+              <Link
+                href="/gave#sporsmal"
+                className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+              >
+                gavekort
+              </Link>
+              . Les mer om turene på{" "}
               <Link
                 href="/gave/seilfly/opplevelsestur"
                 className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
