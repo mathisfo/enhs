@@ -1,20 +1,27 @@
 import { env } from "@/env";
 import {
-  getAllMyWebLogListItems,
+  getMyWebLogItem,
   isMyWebLogConfigured,
+  MyWebLogApiError,
 } from "@/server/myweblog/client";
 
 /**
  * Duty pilots for experience flights must be ASL ("ansvarlig seilflyger"). The
- * club keeps them as a user group in MyWebLog, so the list is read from
- * GET /users in the MyWebLog API v5 instead of being maintained in two places.
+ * club keeps them as a user group in MyWebLog ("Seil Instruktører", id 853),
+ * so the list is read from the MyWebLog API v5 instead of being maintained in
+ * two places:
+ *
+ * 1. GET /user-groups/{id}?include=users – who is in the group.
+ * 2. GET /users/{id}?include=email,phone – e-mail and mobile per member, since
+ *    the group only lists id and name. Asking per member avoids reading the
+ *    contact details of every club member.
+ *
  * The API key needs read access to the "Users" module.
  */
+export const DEFAULT_ASL_USER_GROUP_ID = 853;
 const CACHE_MS = 10 * 60 * 1000;
-export const DEFAULT_ASL_GROUP = "ASL";
-
-/** The blocks of a v5 user that the ASL list needs (no sensitive data). */
-const ASL_USER_BLOCKS = ["user_groups", "email", "phone"].join(",");
+/** Parallel member look-ups; MyWebLog allows 120 calls per minute. */
+const MEMBER_LOOKUP_CONCURRENCY = 4;
 
 export type AslPilot = {
   myweblogUserId: string | null;
@@ -40,28 +47,30 @@ function text(obj: Json, key: string): string | null {
   return null;
 }
 
-/** v5 block user_groups: a list of { id, name }. */
-function userGroupsOf(user: Json): Json[] {
-  return Array.isArray(user.user_groups)
-    ? user.user_groups.filter(isObject)
-    : [];
+/**
+ * The configured ASL group: MY_WEBLOG_ASL_GROUP when it is a group id,
+ * otherwise 853 (an old group name such as "ASL" falls back to the default).
+ */
+export function aslUserGroupId(): number {
+  const configuredGroupId = Number(env.MY_WEBLOG_ASL_GROUP);
+  return Number.isInteger(configuredGroupId) && configuredGroupId > 0
+    ? configuredGroupId
+    : DEFAULT_ASL_USER_GROUP_ID;
 }
 
 /**
- * Matches the configured group: a numeric value is a MyWebLog group id,
- * anything else is compared (case-insensitively) with the group name. The
- * default also accepts the spelled-out name "Ansvarlig seilflyger".
+ * Ids of the active members of a user group, as GET /user-groups/{id}
+ * ?include=users returns it: { id, name, users: [{ id, name, active }] }.
  */
-export function isAslGroup(userGroup: Json, wantedGroup: string): boolean {
-  const target = wantedGroup.trim().toLowerCase();
-  if (/^\d+$/.test(target)) return text(userGroup, "id") === target;
-  const groupName = text(userGroup, "name")?.toLowerCase();
-  if (!groupName) return false;
-  if (groupName === target) return true;
-  return (
-    target === DEFAULT_ASL_GROUP.toLowerCase() &&
-    groupName.includes("ansvarlig seilflyger")
-  );
+export function activeGroupMemberIds(userGroup: unknown): number[] {
+  if (!isObject(userGroup) || !Array.isArray(userGroup.users)) {
+    throw new Error("Uventet svar fra MyWebLog (gruppen mangler users).");
+  }
+  return userGroup.users
+    .filter(isObject)
+    .filter((groupMember) => groupMember.active === true)
+    .map((groupMember) => groupMember.id)
+    .filter((memberId): memberId is number => Number.isInteger(memberId));
 }
 
 /** v5 field name, or first and last name when name is empty. */
@@ -98,29 +107,64 @@ function mobilePhoneOf(user: Json): string | null {
   return mobile ? text(mobile, "e164") : null;
 }
 
-/** Picks the ASL members out of a v5 users list (GET /users). */
-export function extractAslPilots(
-  users: unknown[],
-  group: string = DEFAULT_ASL_GROUP,
-): AslPilot[] {
+/** A v5 user (GET /users/{id}?include=email,phone) as an ASL pilot. */
+export function toAslPilot(user: unknown): AslPilot | null {
+  if (!isObject(user)) return null;
+  const name = nameOf(user);
+  if (!name) return null;
+  return {
+    myweblogUserId: text(user, "id"),
+    name,
+    email: emailOf(user),
+    phone: mobilePhoneOf(user),
+  };
+}
+
+/** Sorted by name, one entry per MyWebLog user. */
+export function sortAslPilots(pilots: (AslPilot | null)[]): AslPilot[] {
   const pilotsByKey = new Map<string, AslPilot>();
-  for (const user of users) {
-    if (!isObject(user)) continue;
-    if (!userGroupsOf(user).some((userGroup) => isAslGroup(userGroup, group)))
-      continue;
-    const name = nameOf(user);
-    if (!name) continue;
-    const pilot: AslPilot = {
-      myweblogUserId: text(user, "id"),
-      name,
-      email: emailOf(user),
-      phone: mobilePhoneOf(user),
-    };
-    pilotsByKey.set(pilot.myweblogUserId ?? pilot.email ?? name, pilot);
+  for (const pilot of pilots) {
+    if (!pilot) continue;
+    pilotsByKey.set(pilot.myweblogUserId ?? pilot.email ?? pilot.name, pilot);
   }
   return [...pilotsByKey.values()].sort((a, b) =>
     a.name.localeCompare(b.name, "nb"),
   );
+}
+
+async function fetchAslPilots(): Promise<AslPilot[]> {
+  const memberIds = activeGroupMemberIds(
+    await getMyWebLogItem(`/user-groups/${aslUserGroupId()}`, {
+      include: "users",
+    }),
+  );
+
+  const pilots: (AslPilot | null)[] = [];
+  for (
+    let batchStart = 0;
+    batchStart < memberIds.length;
+    batchStart += MEMBER_LOOKUP_CONCURRENCY
+  ) {
+    const memberBatch = memberIds.slice(
+      batchStart,
+      batchStart + MEMBER_LOOKUP_CONCURRENCY,
+    );
+    const members = await Promise.all(
+      memberBatch.map((memberId) =>
+        getMyWebLogItem(`/users/${memberId}`, {
+          include: "email,phone",
+        }).catch((error: unknown) => {
+          // A member deleted since the group was read is simply left out.
+          if (error instanceof MyWebLogApiError && error.httpStatus === 404) {
+            return null;
+          }
+          throw error;
+        }),
+      ),
+    );
+    pilots.push(...members.map(toAslPilot));
+  }
+  return sortAslPilots(pilots);
 }
 
 const cache = globalThis as unknown as {
@@ -138,15 +182,11 @@ export async function getAslPilots(
 
   let result: AslPilotsResult;
   try {
-    const activeUsers = await getAllMyWebLogListItems("/users", {
-      active: true,
-      include: ASL_USER_BLOCKS,
-    });
-    const pilots = extractAslPilots(
-      activeUsers,
-      env.MY_WEBLOG_ASL_GROUP ?? DEFAULT_ASL_GROUP,
-    );
-    result = { status: "ok", pilots, fetchedAt: new Date() };
+    result = {
+      status: "ok",
+      pilots: await fetchAslPilots(),
+      fetchedAt: new Date(),
+    };
   } catch (error) {
     console.error("[myweblog] could not fetch ASL pilots", error);
     result = {

@@ -29,7 +29,7 @@ export const env = createEnv({
     // app still runs without MyWebLog.
     MY_WEBLOG_CLIENT_ID: z.string().optional(),
     MY_WEBLOG_CLIENT_SECRET: z.string().optional(),
-    // MyWebLog user group with the ASLs (group id or name). Default "ASL".
+    // Id of the MyWebLog user group with the ASLs. Default 853 ("Seil Instruktører").
     MY_WEBLOG_ASL_GROUP: z.string().optional(),
     // Public base URL used in e-mails and Vipps return URLs, e.g. https://enhs.no
     APP_URL: z.string().url().optional(),
