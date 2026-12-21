@@ -15,6 +15,7 @@ import {
 } from "@/lib/booking/oslo-time";
 import { absoluteUrl } from "@/server/app-url";
 import { db } from "@/server/db";
+import { getAslPilots } from "@/server/myweblog/asl";
 import { getPaymentProvider } from "@/server/payments";
 import { type PaymentSnapshot, toMsisdn } from "@/server/payments/vipps";
 import {
@@ -110,33 +111,105 @@ function errorMessage(error: unknown): string {
 // Pilot notifications
 // ---------------------------------------------------------------------------
 
+type PilotRef = { email: string; name: string | null };
+
 async function pilotDaySlots(pilotEmail: string, date: Date) {
   const dayStart = osloToUtc(osloDateKey(date), "00:00");
   const dayEnd = new Date(dayStart.getTime() + 36 * 60 * MS_PER_MINUTE);
   const slots = await db.bookingSlot.findMany({
     where: {
-      dutyPilotEmail: { equals: pilotEmail, mode: "insensitive" },
+      pilots: { some: { email: pilotEmail.toLowerCase() } },
       startsAt: { gte: dayStart, lt: dayEnd },
     },
-    include: { bookings: { orderBy: { createdAt: "asc" } } },
+    include: {
+      bookings: { orderBy: { createdAt: "asc" } },
+      pilots: { orderBy: { createdAt: "asc" } },
+    },
     orderBy: { startsAt: "asc" },
   });
   const key = osloDateKey(date);
   return slots.filter((s) => osloDateKey(s.startsAt) === key);
 }
 
+/**
+ * E-mails the duty pilots (ASL) of a slot – or the given recipients – each
+ * with their own up-to-date overview of the day. Returns true if all were sent.
+ */
 export async function notifyPilot(
-  slot: Pick<BookingSlot, "dutyPilotEmail" | "dutyPilotName" | "startsAt">,
+  slot: Pick<BookingSlot, "id" | "startsAt">,
   headline: string,
   details?: string,
+  recipients?: PilotRef[],
 ) {
-  return emailPilotUpdate({
-    pilotEmail: slot.dutyPilotEmail,
-    pilotName: slot.dutyPilotName,
-    date: slot.startsAt,
-    headline,
-    details,
-    daySlots: await pilotDaySlots(slot.dutyPilotEmail, slot.startsAt),
+  const pilots =
+    recipients ??
+    (await db.bookingSlotPilot.findMany({
+      where: { slotId: slot.id },
+      orderBy: { createdAt: "asc" },
+    }));
+  let allSent = pilots.length > 0;
+  for (const [i, pilot] of pilots.entries()) {
+    const sent = await emailPilotUpdate({
+      pilotEmail: pilot.email,
+      pilotName: pilot.name,
+      date: slot.startsAt,
+      headline,
+      details,
+      daySlots: await pilotDaySlots(pilot.email, slot.startsAt),
+      copyAdmin: i === 0,
+    });
+    allSent &&= sent;
+  }
+  return allSent;
+}
+
+const pilotNames = (pilots: PilotRef[]) =>
+  pilots.map((p) => p.name ?? p.email).join(", ");
+
+export type DutyPilotInput = { email: string; name?: string | null };
+
+/**
+ * Normalizes the chosen duty pilots and checks that newly added ones are in
+ * the ASL group in MyWebLog. If MyWebLog is unavailable the admin's input is
+ * accepted as-is, so booking administration never depends on MyWebLog being up.
+ */
+async function resolveDutyPilots(
+  input: DutyPilotInput[],
+  alreadyOnSlot: PilotRef[] = [],
+) {
+  const unique = new Map<string, DutyPilotInput>();
+  for (const p of input) unique.set(p.email.trim().toLowerCase(), p);
+  if (unique.size === 0) {
+    throw new BookingError("BAD_REQUEST", "Velg minst én vakthavende ASL.");
+  }
+  const existing = new Map(alreadyOnSlot.map((p) => [p.email, p]));
+  const asl = await getAslPilots();
+  const aslByEmail = new Map(
+    asl.status === "ok"
+      ? asl.pilots.flatMap((p) => (p.email ? [[p.email, p] as const] : []))
+      : [],
+  );
+
+  return [...unique].map(([email, p]) => {
+    const fromMyWebLog = aslByEmail.get(email);
+    if (fromMyWebLog) {
+      return {
+        email,
+        name: fromMyWebLog.name,
+        myweblogUserId: fromMyWebLog.myweblogUserId,
+      };
+    }
+    if (asl.status === "ok" && !existing.has(email)) {
+      throw new BookingError(
+        "BAD_REQUEST",
+        `${p.name?.trim() ? p.name.trim() : email} er ikke registrert som ASL i MyWebLog.`,
+      );
+    }
+    return {
+      email,
+      name: p.name?.trim() ?? existing.get(email)?.name ?? null,
+      myweblogUserId: null,
+    };
   });
 }
 
@@ -826,8 +899,7 @@ export type SlotInput = {
   capacity: number;
   allowAerobatic: boolean;
   bookingOpen: boolean;
-  dutyPilotName?: string | null;
-  dutyPilotEmail: string;
+  dutyPilots: DutyPilotInput[];
   publicNote?: string | null;
   internalNote?: string | null;
 };
@@ -840,6 +912,7 @@ export async function createSlots(
   if (times.length === 0)
     throw new BookingError("BAD_REQUEST", "Legg til minst ett klokkeslett.");
   const starts = times.map((t) => osloToUtc(input.date, t));
+  const pilots = await resolveDutyPilots(input.dutyPilots);
   const created = await db.$transaction(
     starts.map((startsAt) =>
       db.bookingSlot.create({
@@ -849,8 +922,7 @@ export async function createSlots(
           capacity: input.capacity,
           allowAerobatic: input.allowAerobatic,
           bookingOpen: input.bookingOpen,
-          dutyPilotName: input.dutyPilotName?.trim() ?? null,
-          dutyPilotEmail: input.dutyPilotEmail.trim().toLowerCase(),
+          pilots: { create: pilots },
           publicNote: input.publicNote?.trim() ?? null,
           internalNote: input.internalNote?.trim() ?? null,
           createdById: adminUserId,
@@ -861,8 +933,8 @@ export async function createSlots(
   const first = created[0]!;
   await notifyPilot(
     first,
-    `Du er satt opp som vakthavende pilot for ${created.length} nye slot${created.length === 1 ? "" : "s"}`,
-    `Nye tidspunkter: ${times.join(", ")}`,
+    `Du er satt opp som vakthavende ASL for ${created.length} nye slot${created.length === 1 ? "" : "s"}`,
+    `Nye tidspunkter: ${times.join(", ")}\nVakthavende ASL: ${pilotNames(pilots)}`,
   );
   return created;
 }
@@ -873,7 +945,10 @@ export async function updateSlot(
 ) {
   const slot = await db.bookingSlot.findUnique({
     where: { id: slotId },
-    include: { bookings: { where: seatTakenWhere(new Date()) } },
+    include: {
+      bookings: { where: seatTakenWhere(new Date()) },
+      pilots: { orderBy: { createdAt: "asc" } },
+    },
   });
   if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
   if (slot.status !== "OPEN") {
@@ -907,24 +982,35 @@ export async function updateSlot(
     );
   }
 
-  const newPilotEmail = input.dutyPilotEmail?.trim().toLowerCase();
-  const pilotChanged =
-    newPilotEmail !== undefined &&
-    newPilotEmail !== slot.dutyPilotEmail.toLowerCase();
+  const oldPilots = slot.pilots;
+  const newPilots = input.dutyPilots
+    ? await resolveDutyPilots(input.dutyPilots, oldPilots)
+    : oldPilots;
+  const newEmails = new Set(newPilots.map((p) => p.email));
+  const oldEmails = new Set(oldPilots.map((p) => p.email));
+  const added = newPilots.filter((p) => !oldEmails.has(p.email));
+  const removed = oldPilots.filter((p) => !newEmails.has(p.email));
+  const staying = newPilots.filter((p) => oldEmails.has(p.email));
+  const pilotsChanged = added.length > 0 || removed.length > 0;
 
   const updated = await db.bookingSlot.update({
     where: { id: slotId },
     data: {
+      pilots: pilotsChanged
+        ? {
+            deleteMany: { email: { in: removed.map((p) => p.email) } },
+            create: added.map(({ email, name, myweblogUserId }) => ({
+              email,
+              name,
+              myweblogUserId,
+            })),
+          }
+        : undefined,
       startsAt,
       durationMinutes: input.durationMinutes,
       capacity: input.capacity,
       allowAerobatic: input.allowAerobatic,
       bookingOpen: input.bookingOpen,
-      dutyPilotName:
-        input.dutyPilotName === undefined
-          ? undefined
-          : (input.dutyPilotName?.trim() ?? null),
-      dutyPilotEmail: newPilotEmail,
       publicNote:
         input.publicNote === undefined
           ? undefined
@@ -936,20 +1022,31 @@ export async function updateSlot(
     },
   });
 
-  if (pilotChanged) {
+  const onDuty = `Vakthavende ASL: ${pilotNames(newPilots)}`;
+  if (added.length) {
     await notifyPilot(
       updated,
-      `Du er satt som vakthavende pilot ${formatOsloDateTime(updated.startsAt)}`,
+      `Du er satt som vakthavende ASL ${formatOsloDateTime(updated.startsAt)}`,
+      onDuty,
+      added,
     );
+  }
+  if (removed.length) {
     await notifyPilot(
       slot,
-      `Du er ikke lenger vakthavende pilot ${formatOsloDateTime(slot.startsAt)}`,
-      `Ny vakthavende pilot: ${updated.dutyPilotName ?? updated.dutyPilotEmail}`,
+      `Du er ikke lenger vakthavende ASL ${formatOsloDateTime(slot.startsAt)}`,
+      onDuty,
+      removed,
     );
-  } else if (startsAt) {
+  }
+  if (staying.length && (startsAt || pilotsChanged)) {
     await notifyPilot(
       updated,
-      `Slot flyttet fra ${formatOsloDateTime(slot.startsAt)} til ${formatOsloDateTime(updated.startsAt)}`,
+      startsAt
+        ? `Slot flyttet fra ${formatOsloDateTime(slot.startsAt)} til ${formatOsloDateTime(updated.startsAt)}`
+        : `Endring i vakthavende ASL ${formatOsloDateTime(updated.startsAt)}`,
+      onDuty,
+      staying,
     );
   }
   return updated;
@@ -958,7 +1055,7 @@ export async function updateSlot(
 export async function deleteSlot(slotId: string) {
   const slot = await db.bookingSlot.findUnique({
     where: { id: slotId },
-    include: { bookings: { select: { status: true } } },
+    include: { bookings: { select: { status: true } }, pilots: true },
   });
   if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
   if (slot.bookings.some((b) => b.status !== "PAYMENT_FAILED")) {
@@ -984,9 +1081,12 @@ export async function deleteSlot(slotId: string) {
     await tx.bookingSlot.delete({ where: { id: slotId } });
   });
   if (slot.status === "OPEN" && slot.startsAt > new Date()) {
+    // The pilots were cascade-deleted with the slot, so pass them explicitly.
     await notifyPilot(
       slot,
       `Slot ${formatOsloDateTime(slot.startsAt)} er fjernet`,
+      undefined,
+      slot.pilots,
     );
   }
 }
@@ -1408,21 +1508,29 @@ export async function runBookingJobs(now = new Date()) {
 
   const slots = await db.bookingSlot.findMany({
     where: { status: "OPEN", pilotReminderSentAt: null, startsAt: window },
+    include: { pilots: true },
   });
+  // Each ASL gets one reminder with the whole day, even with several slots.
   const sentPilots = new Set<string>();
   for (const slot of slots) {
     if (osloDateKey(slot.startsAt) !== tomorrowKey) continue;
-    const key = slot.dutyPilotEmail.toLowerCase();
-    if (!sentPilots.has(key)) {
+    let allSent = true;
+    for (const pilot of slot.pilots) {
+      if (sentPilots.has(pilot.email)) continue;
       if (
-        !(await notifyPilot(
+        await notifyPilot(
           slot,
-          "Påminnelse: du er vakthavende pilot i morgen",
-        ))
-      )
-        continue;
-      sentPilots.add(key);
+          "Påminnelse: du er vakthavende ASL i morgen",
+          undefined,
+          [pilot],
+        )
+      ) {
+        sentPilots.add(pilot.email);
+      } else {
+        allSent = false;
+      }
     }
+    if (!allSent) continue;
     await db.bookingSlot.update({
       where: { id: slot.id },
       data: { pilotReminderSentAt: now },

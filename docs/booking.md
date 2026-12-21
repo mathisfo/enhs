@@ -2,16 +2,16 @@
 
 Kunder booker en opplevelsestur i en kalender (`/booking`), betaler med Vipps og
 administrerer bookingen selv via en lenke med token + e-postadresse. Bookingadministratorer
-(brukere med rollen `ADMIN`) frigir slots og følger opp i `/admin/booking`. Vakthavende pilot
-får e-post ved hver endring.
+(brukere med rollen `ADMIN`) frigir slots og følger opp i `/admin/booking`. Vakthavende
+pilot – én eller flere ASLer (ansvarlig seilflyger) – får e-post ved hver endring.
 
 ## Roller og flyt
 
 | Rolle                    | Hva de gjør                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Booker**               | Velger dag og tidspunkt i kalenderen, velger tur (standard / akrobatikk), fyller inn kontakt- og passasjeropplysninger, godtar vilkår og betaler med Vipps. Får e-post med lenke til `/booking/administrer?token=…` og må oppgi e-postadressen sin for å åpne bookingen. Kan endre opplysninger/kommentar, flytte til et annet ledig tidspunkt og avbestille med full refusjon **mer enn 24 timer før**. Har man mistet lenken, kan man få den tilsendt på nytt. |
-| **Bookingadministrator** | Frigir slots (dato, ett eller flere klokkeslett, varighet, kapasitet, akrobatikk tillatt, vakthavende pilot). Ser alle bookinger i kalender og liste. Bekrefter at et slot er **gjennomført** (betalingen trekkes), eller **avlyser pga. vær** (alle bookinger refunderes og varsles). Kan også avlyse, flytte, fullføre og refundere enkeltbookinger.                                                                                                           |
-| **Vakthavende pilot**    | Oppgis med e-post på hvert slot. Får e-post når slots opprettes, ved ny/endret/flyttet/avlyst booking, ved pilotbytte og dagen før, alltid med full oppdatert dagsoversikt (passasjer, vekt, kontaktinfo, kommentar). Admin kan også sende oversikten manuelt.                                                                                                                                                                                                   |
+| **Bookingadministrator** | Frigir slots (dato, ett eller flere klokkeslett, varighet, kapasitet, akrobatikk tillatt, én eller flere vakthavende ASLer). Ser alle bookinger i kalender og liste. Bekrefter at et slot er **gjennomført** (betalingen trekkes), eller **avlyser pga. vær** (alle bookinger refunderes og varsles). Kan også avlyse, flytte, fullføre og refundere enkeltbookinger.                                                                                            |
+| **Vakthavende pilot**    | Må være ASL. Velges blant medlemmene i ASL-gruppen i MyWebLog; ett slot (og dermed hver booking på det) kan ha flere ASLer. Hver ASL får egen e-post når slots opprettes, ved ny/endret/flyttet/avlyst booking, når de legges til/fjernes og dagen før, alltid med full oppdatert dagsoversikt (passasjer, vekt, kontaktinfo, kommentar). Admin kan også sende oversikten manuelt.                                                                               |
 
 ## Betaling (Vipps MobilePay ePayment)
 
@@ -49,6 +49,9 @@ må nøklene være satt, ellers kan det ikke bookes.
    - `RESEND_API_KEY`, `EMAIL_FROM` – e-post via [Resend](https://resend.com) (avsenderdomenet må
      være verifisert). Uten nøkkel logges e-post til konsollen i utvikling.
    - `BOOKING_ADMIN_EMAIL` (valgfri) – får kopi av alle pilotvarsler.
+   - `MY_WEBLOG_USERS_API_KEY` – MyWebLog-nøkkel med tilgang til brukere/grupper, brukes til å
+     hente ASLer (faller tilbake til `MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY`).
+     `MY_WEBLOG_ASL_GROUP` – navn eller id på ASL-gruppen i MyWebLog (standard `ASL`).
    - `CRON_SECRET` – beskytter `/api/cron/booking`.
 3. Registrer Vipps-webhook (én gang per miljø) og lagre hemmeligheten som `VIPPS_WEBHOOK_SECRET`:
    ```bash
@@ -70,6 +73,18 @@ må nøklene være satt, ellers kan det ikke bookes.
   beløpet trekkes eller refunderes.
 - Alle tider vises og registreres i Europe/Oslo.
 
+## Vakthavende ASL fra MyWebLog
+
+`src/server/myweblog/asl.ts` henter aktive brukere fra `GET /main/v4/users/` i MyWebLog og
+plukker ut medlemmene i ASL-gruppen (`user_groups`, matcher gruppe-id, gruppenavn `ASL` eller
+«Ansvarlig seilflyger»). Listen caches i 10 minutter og kan oppdateres fra admin.
+
+- Bare ASLer med e-post i MyWebLog kan velges. Nye piloter på et slot valideres mot listen på
+  serveren; piloter som allerede står på et slot beholdes selv om de senere går ut av gruppen.
+- Er MyWebLog ikke konfigurert eller nede, vises tidligere brukte piloter og admin kan legge inn
+  pilot manuelt (med en advarsel), slik at frigiving av slots ikke stopper opp.
+- Pilotene lagres i `BookingSlotPilot` (navn, e-post, MyWebLog-id) per slot.
+
 ## Sikkerhet
 
 - Administrasjonslenken er `‹bookingId›.‹HMAC›` og krever i tillegg riktig e-postadresse. Ingen
@@ -80,9 +95,10 @@ må nøklene være satt, ellers kan det ikke bookes.
 
 ## Kode
 
-- `prisma/schema.prisma` – `BookingSlot`, `Booking`, `BookingEvent` (hendelseslogg).
+- `prisma/schema.prisma` – `BookingSlot`, `BookingSlotPilot`, `Booking`, `BookingEvent` (hendelseslogg).
 - `src/server/booking/service.ts` – all forretningslogikk.
-- `src/server/booking/emails.ts` – e-poster til kunde og vakthavende pilot.
+- `src/server/booking/emails.ts` – e-poster til kunde og vakthavende ASL.
+- `src/server/myweblog/asl.ts` – henter ASLer fra MyWebLog.
 - `src/server/payments/` – Vipps-klient, webhook-verifisering og simulert Vipps.
 - `src/server/api/routers/booking.ts` (offentlig) og `booking-admin.ts` (admin).
 - `src/app/booking/` – kundesider, `src/app/admin/booking/` – administrasjon.
