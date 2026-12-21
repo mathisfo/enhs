@@ -29,7 +29,7 @@ const useCases = [
   "Kveldsturer fra Hokksund etter jobb eller skole.",
   "Helgeturer og lengre turer med familie eller nære venner.",
   "Turer til norske flyplasser, inkludert større plasser som Gardermoen når regelverk og planlegging tillater det.",
-  "Demotur eller elevstart etter avtale med skolesjef.",
+  "Demotur eller elevstart etter avtale med sportsflygruppa.",
 ];
 
 const contacts = [
@@ -46,14 +46,6 @@ const contacts = [
     href: "mailto:kesundt@kestral.no",
     phone: "+47 911 76 388",
     phoneHref: "tel:+4791176388",
-  },
-  {
-    role: "Skolesjef",
-    name: "Vegard Halden",
-    detail: "skolesjef.sportsfly@drammenflyklubb.no",
-    href: "mailto:skolesjef.sportsfly@drammenflyklubb.no",
-    phone: "+47 932 03 700",
-    phoneHref: "tel:+4793203700",
   },
 ];
 
@@ -296,7 +288,7 @@ export default function SportsflyPage() {
             </h2>
             <p className="mt-6 text-lg leading-8 text-white/70">
               Timeprisen gjelder per tachotime. Demotur og elevstart avtales med
-              skolesjef.
+              sportsflygruppa.
             </p>
           </div>
 
@@ -350,7 +342,6 @@ export default function SportsflyPage() {
           </div>
         </div>
       </section>
-
     </main>
   );
 }

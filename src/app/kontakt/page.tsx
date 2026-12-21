@@ -97,12 +97,6 @@ const contactGroups = [
         email: "kesundt@kestral.no",
         phone: "+47 911 76 388",
       },
-      {
-        role: { nb: "Skolesjef", en: "Head of Training" },
-        name: "Vegard Halden",
-        email: "skolesjef.sportsfly@drammenflyklubb.no",
-        phone: "+47 932 03 700",
-      },
     ],
   },
   {
