@@ -166,7 +166,7 @@ export const bookingAdminRouter = createTRPCRouter({
         source: "manual" as const,
         message:
           result.status === "unconfigured"
-            ? "MyWebLog er ikke konfigurert (MY_WEBLOG_USERS_API_KEY)."
+            ? "MyWebLog er ikke konfigurert (MY_WEBLOG_CLIENT_ID og MY_WEBLOG_CLIENT_SECRET)."
             : `Kunne ikke hente ASLer fra MyWebLog: ${result.message}`,
         pilots: previous
           .map((p) => ({

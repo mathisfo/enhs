@@ -21,12 +21,14 @@ export const env = createEnv({
     ADMIN_EMAIL: z.string().email().optional(),
     ADMIN_PASSWORD: z.string().min(1).optional(),
     ADMIN_NAME: z.string().optional(),
-    // MyWebLog objects & bookings API key (Bearer token) for the Flyparken page.
-    // Optional so the rest of the app still runs if it's missing.
-    MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY: z.string().optional(),
-    // MyWebLog key with access to users/groups, used to list ASL duty pilots.
-    // Falls back to the objects & bookings key.
-    MY_WEBLOG_USERS_API_KEY: z.string().optional(),
+    // MyWebLog API v5, OAuth 2.0 client credentials. The client id is the
+    // "Client ID" shown next to the API token on the MyWebLog website
+    // (Integrations, API); the client secret is the token itself (mwla1_...).
+    // The token needs read access to the modules "Objects" (Flyparken and
+    // airfield status) and "Users" (ASL group). Optional so the rest of the
+    // app still runs without MyWebLog.
+    MY_WEBLOG_CLIENT_ID: z.string().optional(),
+    MY_WEBLOG_CLIENT_SECRET: z.string().optional(),
     // MyWebLog user group with the ASLs (group id or name). Default "ASL".
     MY_WEBLOG_ASL_GROUP: z.string().optional(),
     // Public base URL used in e-mails and Vipps return URLs, e.g. https://enhs.no
@@ -72,9 +74,8 @@ export const env = createEnv({
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
     ADMIN_NAME: process.env.ADMIN_NAME,
-    MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY:
-      process.env.MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY,
-    MY_WEBLOG_USERS_API_KEY: process.env.MY_WEBLOG_USERS_API_KEY,
+    MY_WEBLOG_CLIENT_ID: process.env.MY_WEBLOG_CLIENT_ID,
+    MY_WEBLOG_CLIENT_SECRET: process.env.MY_WEBLOG_CLIENT_SECRET,
     MY_WEBLOG_ASL_GROUP: process.env.MY_WEBLOG_ASL_GROUP,
     APP_URL: process.env.APP_URL,
     BOOKING_TOKEN_SECRET: process.env.BOOKING_TOKEN_SECRET,

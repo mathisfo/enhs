@@ -3,22 +3,36 @@ import { describe, it } from "node:test";
 
 import { extractAslPilots, isAslGroup } from "./asl";
 
-const user = (
+/** A user as GET /users?include=user_groups,email,phone returns it (v5). */
+const myweblogUser = (
   id: number,
-  first: string,
-  groups: Record<string, unknown>[],
-  extra: Record<string, unknown> = {},
+  firstName: string,
+  userGroups: { id: number; name: string }[],
+  overrides: Record<string, unknown> = {},
 ) => ({
   id,
-  first_name: first,
+  name: `${firstName} Hansen`,
+  first_name: firstName,
   last_name: "Hansen",
-  email: `${first.toLowerCase()}@example.com`,
-  user_groups: groups,
-  ...extra,
+  active: true,
+  email: [
+    {
+      address: `${firstName.toLowerCase()}@example.com`,
+      invalid: false,
+      invalid_reason: null,
+    },
+  ],
+  phone: {
+    home: null,
+    work: null,
+    mobile: { e164: null, country: null },
+  },
+  user_groups: userGroups,
+  ...overrides,
 });
 
-const ASL = { id: 7, name: "ASL" };
-const MEMBER = { id: 1, name: "Medlem" };
+const ASL_GROUP = { id: 7, name: "ASL" };
+const MEMBER_GROUP = { id: 1, name: "Medlem" };
 
 void describe("isAslGroup", () => {
   void it("matches the group name case-insensitively", () => {
@@ -40,9 +54,15 @@ void describe("isAslGroup", () => {
 void describe("extractAslPilots", () => {
   void it("returns only ASL members, sorted by name", () => {
     const pilots = extractAslPilots([
-      user(1, "Øystein", [MEMBER, ASL]),
-      user(2, "Anne", [ASL], { mobile: "+47 900 00 000" }),
-      user(3, "Per", [MEMBER]),
+      myweblogUser(1, "Øystein", [MEMBER_GROUP, ASL_GROUP]),
+      myweblogUser(2, "Anne", [ASL_GROUP], {
+        phone: {
+          home: null,
+          work: null,
+          mobile: { e164: "+4790000000", country: "NO" },
+        },
+      }),
+      myweblogUser(3, "Per", [MEMBER_GROUP]),
       "not a user",
     ]);
     assert.deepEqual(pilots, [
@@ -50,7 +70,7 @@ void describe("extractAslPilots", () => {
         myweblogUserId: "2",
         name: "Anne Hansen",
         email: "anne@example.com",
-        phone: "+47 900 00 000",
+        phone: "+4790000000",
       },
       {
         myweblogUserId: "1",
@@ -61,30 +81,49 @@ void describe("extractAslPilots", () => {
     ]);
   });
 
-  void it("keeps ASLs without a valid e-mail, with email null", () => {
-    const [pilot] = extractAslPilots([user(1, "Kari", [ASL], { email: "" })]);
+  void it("keeps ASLs without an e-mail address, with email null", () => {
+    const [pilot] = extractAslPilots([
+      myweblogUser(1, "Kari", [ASL_GROUP], { email: [] }),
+    ]);
     assert.equal(pilot?.email, null);
     assert.equal(pilot?.name, "Kari Hansen");
   });
 
+  void it("skips addresses MyWebLog has marked invalid", () => {
+    const [pilot] = extractAslPilots([
+      myweblogUser(1, "Kari", [ASL_GROUP], {
+        email: [
+          {
+            address: "gammel@example.com",
+            invalid: true,
+            invalid_reason: "Bounce",
+          },
+          { address: "kari@example.com", invalid: false, invalid_reason: null },
+        ],
+      }),
+    ]);
+    assert.equal(pilot?.email, "kari@example.com");
+  });
+
   void it("lowercases e-mail and dedupes by user id", () => {
+    const mixedCaseEmail = [
+      { address: "Ola@Example.COM", invalid: false, invalid_reason: null },
+    ];
     const pilots = extractAslPilots([
-      user(1, "Ola", [ASL], { email: "Ola@Example.COM" }),
-      user(1, "Ola", [ASL], { email: "Ola@Example.COM" }),
+      myweblogUser(1, "Ola", [ASL_GROUP], { email: mixedCaseEmail }),
+      myweblogUser(1, "Ola", [ASL_GROUP], { email: mixedCaseEmail }),
     ]);
     assert.equal(pilots.length, 1);
     assert.equal(pilots[0]?.email, "ola@example.com");
   });
 
-  void it("supports a configured group id and alternative field names", () => {
+  void it("supports a configured group id and falls back to first and last name", () => {
     const pilots = extractAslPilots(
       [
-        {
-          user_id: "42",
-          name: "Nils Nilsen",
-          email_address: "nils@example.com",
-          groups: [{ group_id: "12", group_name: "Instruktør" }],
-        },
+        myweblogUser(42, "Nils", [{ id: 12, name: "Instruktør" }], {
+          name: null,
+          last_name: "Nilsen",
+        }),
       ],
       "12",
     );

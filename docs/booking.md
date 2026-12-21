@@ -49,9 +49,9 @@ må nøklene være satt, ellers kan det ikke bookes.
    - `RESEND_API_KEY`, `EMAIL_FROM` – e-post via [Resend](https://resend.com) (avsenderdomenet må
      være verifisert). Uten nøkkel logges e-post til konsollen i utvikling.
    - `BOOKING_ADMIN_EMAIL` (valgfri) – får kopi av alle pilotvarsler.
-   - `MY_WEBLOG_USERS_API_KEY` – MyWebLog-nøkkel med tilgang til brukere/grupper, brukes til å
-     hente ASLer (faller tilbake til `MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY`).
-     `MY_WEBLOG_ASL_GROUP` – navn eller id på ASL-gruppen i MyWebLog (standard `ASL`).
+   - `MY_WEBLOG_CLIENT_ID`, `MY_WEBLOG_CLIENT_SECRET` – MyWebLog API v5 (se under), brukes til å
+     hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP` – navn eller id på ASL-gruppen i
+     MyWebLog (standard `ASL`).
    - `CRON_SECRET` – beskytter `/api/cron/booking`.
 3. Registrer Vipps-webhook (én gang per miljø) og lagre hemmeligheten som `VIPPS_WEBHOOK_SECRET`:
    ```bash
@@ -75,15 +75,39 @@ må nøklene være satt, ellers kan det ikke bookes.
 
 ## Vakthavende ASL fra MyWebLog
 
-`src/server/myweblog/asl.ts` henter aktive brukere fra `GET /main/v4/users/` i MyWebLog og
-plukker ut medlemmene i ASL-gruppen (`user_groups`, matcher gruppe-id, gruppenavn `ASL` eller
-«Ansvarlig seilflyger»). Listen caches i 10 minutter og kan oppdateres fra admin.
+`src/server/myweblog/asl.ts` henter aktive brukere fra
+`GET /main/v5/users?active=true&include=user_groups,email,phone` i MyWebLog og plukker ut
+medlemmene i ASL-gruppen (blokken `user_groups`, matcher gruppe-id, gruppenavn `ASL` eller
+«Ansvarlig seilflyger»). E-post er første adresse MyWebLog ikke har merket som ugyldig, og
+telefon er `phone.mobile.e164`. Listen caches i 10 minutter og kan oppdateres fra admin.
 
 - Bare ASLer med e-post i MyWebLog kan velges. Nye piloter på et slot valideres mot listen på
   serveren; piloter som allerede står på et slot beholdes selv om de senere går ut av gruppen.
 - Er MyWebLog ikke konfigurert eller nede, vises tidligere brukte piloter og admin kan legge inn
   pilot manuelt (med en advarsel), slik at frigiving av slots ikke stopper opp.
 - Pilotene lagres i `BookingSlotPilot` (navn, e-post, MyWebLog-id) per slot.
+
+## MyWebLog API v5
+
+All kontakt med MyWebLog går gjennom `src/server/myweblog/client.ts`, mot
+`https://api.myweblog.se/main/v5`.
+
+- **Autentisering:** OAuth 2.0 client credentials. API-nøkkelen (`MY_WEBLOG_CLIENT_SECRET`,
+  starter med `mwla1_`) og dens Client ID (`MY_WEBLOG_CLIENT_ID`) byttes mot et tilgangstoken på
+  `POST /oauth/token`. Tilgangstokenet holdes i minnet og fornyes ett minutt før det utløper (ca.
+  hver time), og ved 401 `invalid_token` hentes et nytt og kallet prøves én gang til. Selve
+  nøkkelen sendes bare til token-adressen. Å sende nøkkelen direkte, som i v4, slutter å virke
+  2028-01-01.
+- **Rettigheter på nøkkelen** (settes i MyWebLog under Integrations > API): lesetilgang (`r`) til
+  **Objects** (`objects`) for Flyparken og flyplasstatus, og til **Users** (`users`) for
+  ASL-gruppen (`user_groups`, e-post og mobil). «Users, sensitive data» (`users_sensitive`),
+  Bookings, Logbook og Economy trengs ikke. La IP-listen på nøkkelen stå tom: Vercel har ikke
+  faste IP-adresser.
+- **Lister** hentes med `limit=500` og følger `links.next` til den er `null`.
+- **Flyparken:** `GET /organization` og `GET /objects?active=true&organization_id=…&include=status`.
+  Status er `status.total_id` (0 OK, 1 gul, 2 rød). Objekter andre klubber deler med oss, og
+  objekter uten status, vises ikke. Svaret caches i 5 minutter (`unstable_cache`).
+- Grensen er 120 kall per minutt per nøkkel; henting av tilgangstoken teller som ett kall.
 
 ## Sikkerhet
 
@@ -98,6 +122,7 @@ plukker ut medlemmene i ASL-gruppen (`user_groups`, matcher gruppe-id, gruppenav
 - `prisma/schema.prisma` – `BookingSlot`, `BookingSlotPilot`, `Booking`, `BookingEvent` (hendelseslogg).
 - `src/server/booking/service.ts` – all forretningslogikk.
 - `src/server/booking/emails.ts` – e-poster til kunde og vakthavende ASL.
+- `src/server/myweblog/client.ts` – MyWebLog API v5-klient (OAuth 2.0, sider, feil).
 - `src/server/myweblog/asl.ts` – henter ASLer fra MyWebLog.
 - `src/server/payments/` – Vipps-klient, webhook-verifisering og simulert Vipps.
 - `src/server/api/routers/booking.ts` (offentlig) og `booking-admin.ts` (admin).
