@@ -14,8 +14,7 @@ import {
   createSlots,
   deleteSlot,
   moveBooking,
-  reopenSlot,
-  sendPilotOverview,
+  sendPilotDayOverview,
   syncPayment,
   clearPaymentError,
   BookingError,
@@ -73,7 +72,12 @@ export const bookingAdminRouter = createTRPCRouter({
     .input(z.object({ from: z.date(), to: z.date() }))
     .query(({ ctx, input }) =>
       ctx.db.bookingSlot.findMany({
-        where: { startsAt: { gte: input.from, lt: input.to } },
+        // Cancelled (and deleted) slots are gone from the calendar; their
+        // bookings are still listed under «Alle bookinger».
+        where: {
+          startsAt: { gte: input.from, lt: input.to },
+          status: { not: "CANCELLED" },
+        },
         include: {
           bookings: { orderBy: { createdAt: "asc" } },
           pilots: { orderBy: { createdAt: "asc" } },
@@ -136,14 +140,11 @@ export const bookingAdminRouter = createTRPCRouter({
       ),
     ),
 
-  reopenSlot: adminProcedure
-    .input(z.object({ id: z.string() }))
-    .mutation(({ input }) => withBookingErrors(() => reopenSlot(input.id))),
-
-  sendPilotOverview: adminProcedure
-    .input(z.object({ slotId: z.string() }))
+  /** One overview per ASL of who comes when on the given day. */
+  sendPilotDayOverview: adminProcedure
+    .input(z.object({ date: dateKey }))
     .mutation(({ input }) =>
-      withBookingErrors(() => sendPilotOverview(input.slotId)),
+      withBookingErrors(() => sendPilotDayOverview(input.date)),
     ),
 
   /**

@@ -189,14 +189,16 @@ export function MonthCalendar({
       </div>
 
       <ul className="mt-4 flex flex-wrap gap-2 text-xs" aria-label="Forklaring">
-        {Object.entries(SLOT_STATE_STYLES).map(([key, style]) => (
-          <li
-            key={key}
-            className={`rounded border px-1.5 py-0.5 font-semibold ${style.className}`}
-          >
-            {style.label}
-          </li>
-        ))}
+        {Object.entries(SLOT_STATE_STYLES)
+          .filter(([key]) => key !== "cancelled")
+          .map(([key, style]) => (
+            <li
+              key={key}
+              className={`rounded border px-1.5 py-0.5 font-semibold ${style.className}`}
+            >
+              {style.label}
+            </li>
+          ))}
         {slotsWithRoomForMore && (
           <li className="px-1.5 py-0.5 text-[#6f7d72]">
             «2/4 +1» = 2 bekreftet av 4 plasser, 1 venter på betaling

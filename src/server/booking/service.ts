@@ -973,10 +973,7 @@ export async function updateSlot(
   });
   if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
   if (slot.status !== "OPEN") {
-    throw new BookingError(
-      "PRECONDITION_FAILED",
-      "Kun åpne slots kan endres. Gjenåpne slot først.",
-    );
+    throw new BookingError("PRECONDITION_FAILED", "Kun åpne slots kan endres.");
   }
 
   let startsAt: Date | undefined;
@@ -1069,35 +1066,55 @@ export async function updateSlot(
   return updated;
 }
 
+/** Bookings that mean someone is (or may be) coming on the slot. */
+const BOOKED_STATUSES: Booking["status"][] = [
+  "PENDING_PAYMENT",
+  "CONFIRMED",
+  "COMPLETED",
+];
+
+/**
+ * Removes a slot nobody has booked. No one is told: there is no customer, and
+ * the ASL only hears about booked slots. A slot with bookings must be
+ * cancelled instead, so the customers are refunded and get an e-mail.
+ */
 export async function deleteSlot(slotId: string) {
-  const slot = await db.bookingSlot.findUnique({
-    where: { id: slotId },
-    include: { bookings: { select: { status: true } }, pilots: true },
-  });
-  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
-  if (slot.bookings.some((b) => b.status !== "PAYMENT_FAILED")) {
-    throw new BookingError(
-      "PRECONDITION_FAILED",
-      "Slot har bookinger og kan ikke slettes. Avlys slot i stedet.",
-    );
-  }
   await db.$transaction(async (tx) => {
-    await lockSlot(tx, slotId);
-    const active = await tx.booking.count({
-      where: { slotId, status: { not: "PAYMENT_FAILED" } },
+    const slot = await lockSlot(tx, slotId);
+    const bookings = await tx.booking.findMany({
+      where: { slotId },
+      select: { status: true },
     });
-    if (active) {
+    if (bookings.some((b) => BOOKED_STATUSES.includes(b.status))) {
       throw new BookingError(
         "PRECONDITION_FAILED",
-        "Slot har bookinger og kan ikke slettes. Avlys slot i stedet.",
+        "Slot har bookinger og kan ikke slettes. Avlys slot i stedet, så kunden får beskjed.",
       );
+    }
+    if (bookings.some((b) => b.status === "CANCELLED")) {
+      // Keep earlier cancelled bookings and their refunds for the record:
+      // take the slot out of use instead of deleting it.
+      if (slot.status !== "OPEN") {
+        throw new BookingError(
+          "PRECONDITION_FAILED",
+          "Slot har tidligere bookinger og kan ikke slettes.",
+        );
+      }
+      await tx.bookingSlot.update({
+        where: { id: slotId },
+        data: {
+          status: "CANCELLED",
+          cancelledAt: new Date(),
+          cancelReason: "Slettet av administrator uten bookinger.",
+        },
+      });
+      return;
     }
     await tx.booking.deleteMany({
       where: { slotId, status: "PAYMENT_FAILED" },
     });
     await tx.bookingSlot.delete({ where: { id: slotId } });
   });
-  // Only slots without bookings can be deleted, so the ASL is not told.
 }
 
 /** Weather (or other) cancellation of a whole slot: refunds every booking. */
@@ -1108,6 +1125,16 @@ export async function cancelSlot(
   actor: string,
 ) {
   const note = requireClubNote(clubNote);
+  const toCancel = await db.booking.count({
+    where: { slotId, status: { in: ["PENDING_PAYMENT", "CONFIRMED"] } },
+  });
+  if (toCancel === 0) {
+    // Cancelling is for telling customers; an empty slot is just deleted.
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Slot har ingen bookinger å avlyse. Slett det i stedet.",
+    );
+  }
   const { count } = await db.bookingSlot.updateMany({
     where: { id: slotId, status: "OPEN" },
     data: {
@@ -1205,36 +1232,48 @@ export async function completeSlot(slotId: string, actor: string) {
   return { completed: bookings.length - failures, captureFailures: failures };
 }
 
-export async function reopenSlot(slotId: string) {
-  const slot = await db.bookingSlot.findUnique({ where: { id: slotId } });
-  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
-  if (slot.status !== "COMPLETED") {
+/**
+ * E-mails each ASL on duty for a booked slot that day one overview of who
+ * comes when. Returns the names of the ASLs it was sent to.
+ */
+export async function sendPilotDayOverview(date: string) {
+  const dayStart = osloToUtc(date, "00:00");
+  const slots = (
+    await db.bookingSlot.findMany({
+      where: {
+        startsAt: {
+          gte: dayStart,
+          lt: new Date(dayStart.getTime() + 36 * 60 * MS_PER_MINUTE),
+        },
+        bookings: { some: { status: { in: ["CONFIRMED", "COMPLETED"] } } },
+      },
+      include: { pilots: { orderBy: { createdAt: "asc" } } },
+      orderBy: { startsAt: "asc" },
+    })
+  ).filter((s) => osloDateKey(s.startsAt) === date);
+  if (slots.length === 0) {
     throw new BookingError(
       "PRECONDITION_FAILED",
-      "Bare gjennomførte slots kan gjenåpnes (avlyste bookinger er allerede refundert).",
+      "Ingen bookinger denne dagen. ASL får e-post når noen booker.",
     );
   }
-  return db.bookingSlot.update({
-    where: { id: slotId },
-    data: { status: "OPEN", completedAt: null },
-  });
-}
-
-export async function sendPilotOverview(slotId: string) {
-  const slot = await db.bookingSlot.findUnique({ where: { id: slotId } });
-  if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
-  if (!(await slotHasBookings(slotId))) {
-    throw new BookingError(
-      "PRECONDITION_FAILED",
-      "Ingen bookinger på dette slot-et ennå. ASL får e-post når noen booker.",
-    );
+  const pilots = new Map<string, PilotRef>();
+  for (const pilot of slots.flatMap((s) => s.pilots)) {
+    if (!pilots.has(pilot.email)) pilots.set(pilot.email, pilot);
   }
-  const ok = await notifyPilot(slot, "Oversikt over opplevelsesturer");
+  const recipients = [...pilots.values()];
+  const ok = await notifyPilot(
+    slots[0]!,
+    "Oversikt over opplevelsesturer",
+    undefined,
+    recipients,
+  );
   if (!ok)
     throw new BookingError(
       "INTERNAL_SERVER_ERROR",
       "E-posten kunne ikke sendes.",
     );
+  return { sentTo: pilotNames(recipients) };
 }
 
 // ---------------------------------------------------------------------------

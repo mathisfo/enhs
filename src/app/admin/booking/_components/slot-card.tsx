@@ -24,7 +24,17 @@ import { SlotEditForm } from "./slot-edit-form";
 
 type Mode = null | "edit" | "WEATHER" | "ADMIN";
 
-export function SlotCard({ slot }: { slot: AdminSlot }) {
+/**
+ * One slot in the day panel. A cancelled or deleted slot leaves the list, so
+ * the outcome is reported through `onRemoved` to show it at the day level.
+ */
+export function SlotCard({
+  slot,
+  onRemoved,
+}: {
+  slot: AdminSlot;
+  onRemoved: (message: string) => void;
+}) {
   const invalidate = useInvalidateBookingAdmin();
   const { notice, ok, fail, clear } = useNotice();
   const [mode, setMode] = useState<Mode>(null);
@@ -38,7 +48,18 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
     slot.startsAt.getTime() + slot.durationMinutes * 60_000,
   );
   const isOpen = slot.status === "OPEN";
-  const canDelete = slot.bookings.every((b) => b.status === "PAYMENT_FAILED");
+  // A slot nobody has booked is simply deleted; cancelling (which e-mails
+  // the customers) is only for booked slots.
+  const isBooked = slot.bookings.some(
+    (b) =>
+      b.status === "PENDING_PAYMENT" ||
+      b.status === "CONFIRMED" ||
+      b.status === "COMPLETED",
+  );
+  const hasCancelledBookings = slot.bookings.some(
+    (b) => b.status === "CANCELLED",
+  );
+  const canDelete = !isBooked && (isOpen || !hasCancelledBookings);
   const confirmedCount = slot.bookings.filter(
     (b) => b.status === "CONFIRMED",
   ).length;
@@ -59,13 +80,6 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
     onSuccess: () => done("Slot oppdatert."),
     onError: fail,
   });
-  const sendOverview = api.bookingAdmin.sendPilotOverview.useMutation({
-    onSuccess: () =>
-      done(
-        `Oversikt sendt til ${slot.pilots.map((p) => p.name ?? p.email).join(", ")}.`,
-      ),
-    onError: fail,
-  });
   const completeSlot = api.bookingAdmin.completeSlot.useMutation({
     onSuccess: (r) =>
       done(
@@ -77,32 +91,29 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
     onError: fail,
   });
   const cancelSlot = api.bookingAdmin.cancelSlot.useMutation({
-    onSuccess: (r) => {
-      setCancelNote("");
-      return done(
-        `Slot avlyst. ${r.cancelled} booking(er) avlyst og refundert, kunder og ASL er varslet.` +
+    onSuccess: async (r) => {
+      onRemoved(
+        `Slot kl. ${formatOsloTime(slot.startsAt)} avlyst. ${r.cancelled} booking(er) avlyst og refundert, kunder og ASL er varslet. Bookingene finnes under «Alle bookinger».` +
           (r.refundFailures
             ? `\n${r.refundFailures} refusjon(er) feilet – se «Trenger oppfølging».`
             : ""),
       );
+      await invalidate();
     },
     onError: fail,
   });
-  const reopenSlot = api.bookingAdmin.reopenSlot.useMutation({
-    onSuccess: () => done("Slot gjenåpnet."),
-    onError: fail,
-  });
   const deleteSlot = api.bookingAdmin.deleteSlot.useMutation({
-    onSuccess: () => invalidate(),
+    onSuccess: async () => {
+      onRemoved(`Slot kl. ${formatOsloTime(slot.startsAt)} slettet.`);
+      await invalidate();
+    },
     onError: fail,
   });
 
   const busy =
     updateSlot.isPending ||
-    sendOverview.isPending ||
     completeSlot.isPending ||
     cancelSlot.isPending ||
-    reopenSlot.isPending ||
     deleteSlot.isPending;
 
   return (
@@ -197,34 +208,27 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
             >
               Rediger
             </button>
-            <button
-              type="button"
-              className={secondaryButton}
-              disabled={busy}
-              onClick={() => {
-                clear();
-                updateSlot.mutate({
-                  id: slot.id,
-                  bookingOpen: !slot.bookingOpen,
-                });
-              }}
-            >
-              {slot.bookingOpen ? "Steng for booking" : "Åpne for booking"}
-            </button>
+            {/* An unbooked slot that should not be flown is deleted, not
+                closed; a closed one can still be opened again. */}
+            {(isBooked || !slot.bookingOpen) && (
+              <button
+                type="button"
+                className={secondaryButton}
+                disabled={busy}
+                onClick={() => {
+                  clear();
+                  updateSlot.mutate({
+                    id: slot.id,
+                    bookingOpen: !slot.bookingOpen,
+                  });
+                }}
+              >
+                {slot.bookingOpen ? "Steng for booking" : "Åpne for booking"}
+              </button>
+            )}
           </>
         )}
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={busy}
-          onClick={() => {
-            clear();
-            sendOverview.mutate({ slotId: slot.id });
-          }}
-        >
-          Send oversikt til ASL
-        </button>
-        {isOpen && (
+        {isOpen && isBooked && (
           <>
             <button
               type="button"
@@ -267,25 +271,6 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
             </button>
           </>
         )}
-        {slot.status === "COMPLETED" && (
-          <button
-            type="button"
-            className={secondaryButton}
-            disabled={busy}
-            onClick={() => {
-              if (
-                confirm(
-                  "Gjenåpne slot? Trukne betalinger påvirkes ikke, men slot kan igjen redigeres og avlyses.",
-                )
-              ) {
-                clear();
-                reopenSlot.mutate({ id: slot.id });
-              }
-            }}
-          >
-            Gjenåpne
-          </button>
-        )}
         {canDelete && (
           <button
             type="button"
@@ -294,7 +279,7 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
             onClick={() => {
               if (
                 confirm(
-                  `Slette slot kl. ${formatOsloTime(slot.startsAt)}? Dette kan ikke angres.`,
+                  `Slette slot kl. ${formatOsloTime(slot.startsAt)}?\n\nSlot-et har ingen bookinger, så ingen får e-post.${hasCancelledBookings ? " Tidligere avlyste bookinger finnes fortsatt under «Alle bookinger»." : " Dette kan ikke angres."}`,
                 )
               ) {
                 clear();
