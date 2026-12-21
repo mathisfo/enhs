@@ -24,7 +24,7 @@ export function NewsFeed({
         >
           <p className="text-xs font-semibold tracking-[0.18em] text-[#6f7d72] uppercase">
             {dateFormatter.format(item.createdAt)}
-            {item.author.name ? ` · ${item.author.name}` : ""}
+            {item.authorName ? ` · ${item.authorName}` : ""}
           </p>
           <h3 className="mt-3 text-2xl leading-tight font-semibold">
             {item.title}

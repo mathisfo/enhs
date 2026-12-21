@@ -27,7 +27,6 @@ export const newsRouter = createTRPCRouter({
           orderBy: { createdAt: "desc" },
           skip: (page - 1) * pageSize,
           take: pageSize,
-          include: { author: { select: { name: true } } },
         }),
         ctx.db.news.count({ where: { published: true } }),
       ]);
@@ -39,7 +38,6 @@ export const newsRouter = createTRPCRouter({
   listAll: adminProcedure.query(({ ctx }) => {
     return ctx.db.news.findMany({
       orderBy: { createdAt: "desc" },
-      include: { author: { select: { name: true } } },
     });
   }),
 
@@ -57,6 +55,7 @@ export const newsRouter = createTRPCRouter({
           title: input.title,
           content: input.content,
           published: input.published ?? true,
+          authorName: ctx.session.user.name ?? null,
           author: { connect: { id: ctx.session.user.id } },
         },
       });

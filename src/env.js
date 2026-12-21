@@ -16,11 +16,6 @@ export const env = createEnv({
     // not by the app at runtime, so it's optional. Locally it equals DATABASE_URL;
     // in prod it's the Supabase session pooler.
     DIRECT_URL: z.string().url().optional(),
-    // Used by `prisma/seed.ts` to bootstrap the first admin user. Optional so
-    // builds/runtime don't require them; the seed script validates them itself.
-    ADMIN_EMAIL: z.string().email().optional(),
-    ADMIN_PASSWORD: z.string().min(1).optional(),
-    ADMIN_NAME: z.string().optional(),
     // MyWebLog API v5, OAuth 2.0 client credentials. The client id is the
     // "Client ID" shown next to the API token on the MyWebLog website
     // (Integrations, API); the client secret is the token itself (mwla1_...).
@@ -31,6 +26,14 @@ export const env = createEnv({
     MY_WEBLOG_CLIENT_SECRET: z.string().optional(),
     // Id of the MyWebLog user group with the ASLs. Default 853 ("Seil Instruktører").
     MY_WEBLOG_ASL_GROUP: z.string().optional(),
+    // A separate MyWebLog API token for signing in to /admin with a MyWebLog
+    // username and password (POST /login-checks). It needs read access to the
+    // module "Login check" (login_checks) only.
+    MY_WEBLOG_LOGIN_CLIENT_ID: z.string().optional(),
+    MY_WEBLOG_LOGIN_CLIENT_SECRET: z.string().optional(),
+    // Comma-separated MyWebLog member numbers that get admin access (news and
+    // booking). Defaults to the list in src/server/auth/admin-access.ts.
+    MY_WEBLOG_ADMIN_MEMBER_NUMBERS: z.string().optional(),
     // Public base URL used in e-mails and Vipps return URLs, e.g. https://enhs.no
     APP_URL: z.string().url().optional(),
     // Signs booking management links. Falls back to AUTH_SECRET.
@@ -71,12 +74,12 @@ export const env = createEnv({
     AUTH_SECRET: process.env.AUTH_SECRET,
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_URL: process.env.DIRECT_URL,
-    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
-    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
-    ADMIN_NAME: process.env.ADMIN_NAME,
     MY_WEBLOG_CLIENT_ID: process.env.MY_WEBLOG_CLIENT_ID,
     MY_WEBLOG_CLIENT_SECRET: process.env.MY_WEBLOG_CLIENT_SECRET,
     MY_WEBLOG_ASL_GROUP: process.env.MY_WEBLOG_ASL_GROUP,
+    MY_WEBLOG_LOGIN_CLIENT_ID: process.env.MY_WEBLOG_LOGIN_CLIENT_ID,
+    MY_WEBLOG_LOGIN_CLIENT_SECRET: process.env.MY_WEBLOG_LOGIN_CLIENT_SECRET,
+    MY_WEBLOG_ADMIN_MEMBER_NUMBERS: process.env.MY_WEBLOG_ADMIN_MEMBER_NUMBERS,
     APP_URL: process.env.APP_URL,
     BOOKING_TOKEN_SECRET: process.env.BOOKING_TOKEN_SECRET,
     VIPPS_CLIENT_ID: process.env.VIPPS_CLIENT_ID,

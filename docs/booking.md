@@ -2,7 +2,7 @@
 
 Kunder booker en opplevelsestur i en kalender (`/booking`), betaler med Vipps og
 administrerer bookingen selv via en lenke med token + e-postadresse. Bookingadministratorer
-(brukere med rollen `ADMIN`) frigir slots og følger opp i `/admin/booking`. Vakthavende
+(medlemmer på adminlisten, se [Innlogging og tilgang](#innlogging-og-tilgang)) frigir slots og følger opp i `/admin/booking`. Vakthavende
 pilot – én eller flere ASLer (ansvarlig seilflyger) – får e-post ved hver endring.
 
 ## Roller og flyt
@@ -52,6 +52,9 @@ må nøklene være satt, ellers kan det ikke bookes.
    - `MY_WEBLOG_CLIENT_ID`, `MY_WEBLOG_CLIENT_SECRET` – MyWebLog API v5 (se under), brukes til å
      hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP` – id på ASL-gruppen i MyWebLog
      (standard `853`, «Seil Instruktører»).
+   - `MY_WEBLOG_LOGIN_CLIENT_ID`, `MY_WEBLOG_LOGIN_CLIENT_SECRET` – egen MyWebLog-nøkkel for
+     innlogging til `/admin`. `MY_WEBLOG_ADMIN_MEMBER_NUMBERS` – medlemsnumre med admintilgang
+     (standard `135290,132420`).
    - `CRON_SECRET` – beskytter `/api/cron/booking`.
 3. Registrer Vipps-webhook (én gang per miljø) og lagre hemmeligheten som `VIPPS_WEBHOOK_SECRET`:
    ```bash
@@ -91,6 +94,38 @@ E-post er første adresse MyWebLog ikke har merket som ugyldig, og telefon er
   pilot manuelt (med en advarsel), slik at frigiving av slots ikke stopper opp.
 - Pilotene lagres i `BookingSlotPilot` (navn, e-post, MyWebLog-id) per slot.
 
+## Innlogging og tilgang
+
+`/admin` (nyheter og booking) logges inn med brukernavn og passord fra MyWebLog. Det finnes
+ingen egne passord i databasen.
+
+1. Innloggingssiden (`/admin/signin`) sender brukernavn og passord til NextAuth-provideren
+   `myweblog` (`src/server/auth/config.ts`).
+2. Provideren sjekker dem med `POST /login-checks` med **innloggingsnøkkelen**. Den svarer bare
+   ja/nei og MyWebLog-bruker-id, og godtar bare aktive medlemmer av klubben.
+3. Medlemsnummeret hentes med `GET /users/{id}` med den vanlige nøkkelen (Users, lesetilgang).
+4. Bare medlemsnumre i `MY_WEBLOG_ADMIN_MEMBER_NUMBERS` slipper inn (standard `135290,132420`,
+   satt i `src/server/auth/admin-access.ts`). Andre medlemmer får «ingen tilgang», og det lagres
+   ingenting om dem.
+5. For admins lagres en `User` med `myweblogUserId`, `memberNumber`, navn og rollen `ADMIN`.
+
+**Tilgangsstyring:** Rollen i sesjonen regnes ut fra adminlisten hver gang sesjonen leses, ikke
+fra databasen. Fjerner du et medlemsnummer fra listen og deployer, mister personen tilgangen med
+en gang, også om de er logget inn. Sesjonen varer i 12 timer; etter det må MyWebLog godkjenne
+passordet på nytt, så et medlem som er deaktivert i MyWebLog kommer ikke inn igjen. Alle
+admin-kall i tRPC går gjennom `adminProcedure`, som krever rollen `ADMIN`, og sidene under
+`/admin` viser «Ingen tilgang» uten den.
+
+Blir det flere administratorer, kan listen erstattes med en egen brukergruppe i MyWebLog (som
+ASL-gruppen), slik at tilgangen styres i MyWebLog i stedet for i miljøvariabler.
+
+**Innloggingsnøkkelen** (`MY_WEBLOG_LOGIN_CLIENT_ID`/`MY_WEBLOG_LOGIN_CLIENT_SECRET`) lages i
+MyWebLog under Integrations > API og trenger bare lesetilgang (`r`) til **Login check**
+(`login_checks`). Den er egen fordi MyWebLog har grenser per nøkkel: etter 20 feilede
+innlogginger på 10 minutter (kode 10016), eller for mange feil passord for ett brukernavn (kode
+10012), svarer MyWebLog 429 en stund. Med egen nøkkel påvirker ikke feilede innlogginger
+Flyparken og ASL-listen. Brukeren får da beskjed om å vente.
+
 ## MyWebLog API v5
 
 All kontakt med MyWebLog går gjennom `src/server/myweblog/client.ts`, mot
@@ -111,6 +146,8 @@ All kontakt med MyWebLog går gjennom `src/server/myweblog/client.ts`, mot
 - **Flyparken:** `GET /organization` og `GET /objects?active=true&organization_id=…&include=status`.
   Status er `status.total_id` (0 OK, 1 gul, 2 rød). Objekter andre klubber deler med oss, og
   objekter uten status, vises ikke. Svaret caches i 5 minutter (`unstable_cache`).
+- **Innlogging:** `POST /login-checks` med innloggingsnøkkelen, se
+  [Innlogging og tilgang](#innlogging-og-tilgang).
 - Grensen er 120 kall per minutt per nøkkel; henting av tilgangstoken teller som ett kall.
 
 ## Sikkerhet
@@ -128,6 +165,8 @@ All kontakt med MyWebLog går gjennom `src/server/myweblog/client.ts`, mot
 - `src/server/booking/emails.ts` – e-poster til kunde og vakthavende ASL.
 - `src/server/myweblog/client.ts` – MyWebLog API v5-klient (OAuth 2.0, sider, feil).
 - `src/server/myweblog/asl.ts` – henter ASLer fra MyWebLog.
+- `src/server/myweblog/member-login.ts` – sjekker MyWebLog-innlogging og henter medlemsnummer.
+- `src/server/auth/config.ts` og `admin-access.ts` – NextAuth med MyWebLog og adminlisten.
 - `src/server/payments/` – Vipps-klient, webhook-verifisering og simulert Vipps.
 - `src/server/api/routers/booking.ts` (offentlig) og `booking-admin.ts` (admin).
 - `src/app/booking/` – kundesider, `src/app/admin/booking/` – administrasjon.
