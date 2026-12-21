@@ -77,6 +77,9 @@ export function MonthCalendar({
     }
     return map;
   }, [slotsQuery.data]);
+  const slotsWithRoomForMore = (slotsQuery.data ?? []).some(
+    (slot) => slot.capacity > 1,
+  );
 
   const monthPrefix = toDateKey(month.y, month.m, 1).slice(0, 7);
   const now = new Date();
@@ -167,11 +170,15 @@ export function MonthCalendar({
                       title={SLOT_STATE_STYLES[state].label}
                       className={`truncate rounded border px-1 text-[10px] leading-4 font-semibold sm:text-[11px] ${SLOT_STATE_STYLES[state].className}`}
                     >
-                      {osloTimeKey(slot.startsAt)}{" "}
-                      <span className="font-normal">
-                        {counts.booked}/{slot.capacity}
-                        {counts.pending ? ` +${counts.pending}` : ""}
-                      </span>
+                      {osloTimeKey(slot.startsAt)}
+                      {/* One seat per slot is the norm: the colour says it all. */}
+                      {slot.capacity > 1 && (
+                        <span className="font-normal">
+                          {" "}
+                          {counts.booked}/{slot.capacity}
+                          {counts.pending ? ` +${counts.pending}` : ""}
+                        </span>
+                      )}
                     </span>
                   );
                 })}
@@ -182,17 +189,21 @@ export function MonthCalendar({
       </div>
 
       <ul className="mt-4 flex flex-wrap gap-2 text-xs" aria-label="Forklaring">
-        {Object.entries(SLOT_STATE_STYLES).map(([key, style]) => (
-          <li
-            key={key}
-            className={`rounded border px-1.5 py-0.5 font-semibold ${style.className}`}
-          >
-            {style.label}
+        {Object.entries(SLOT_STATE_STYLES)
+          .filter(([key]) => key !== "cancelled")
+          .map(([key, style]) => (
+            <li
+              key={key}
+              className={`rounded border px-1.5 py-0.5 font-semibold ${style.className}`}
+            >
+              {style.label}
+            </li>
+          ))}
+        {slotsWithRoomForMore && (
+          <li className="px-1.5 py-0.5 text-[#6f7d72]">
+            «2/4 +1» = 2 bekreftet av 4 plasser, 1 venter på betaling
           </li>
-        ))}
-        <li className="px-1.5 py-0.5 text-[#6f7d72]">
-          «2/4 +1» = 2 bekreftet av 4 plasser, 1 venter på betaling
-        </li>
+        )}
       </ul>
     </section>
   );

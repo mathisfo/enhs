@@ -36,7 +36,6 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
   const [singleTime, setSingleTime] = useState("");
   const [times, setTimes] = useState<string[]>([]);
   const [durationMinutes, setDurationMinutes] = useState(30);
-  const [capacity, setCapacity] = useState(1);
   const [allowAerobatic, setAllowAerobatic] = useState(true);
   const [bookingOpen, setBookingOpen] = useState(true);
   const [dutyPilots, setDutyPilots] = useState<DutyPilot[]>([]);
@@ -97,7 +96,6 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
             date,
             times,
             durationMinutes,
-            capacity,
             allowAerobatic,
             bookingOpen,
             dutyPilots,
@@ -236,18 +234,6 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
               max={480}
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(e.target.valueAsNumber || 0)}
-              className={inputClass}
-            />
-          </label>
-          <label className={labelClass}>
-            Kapasitet (passasjerer per slot)
-            <input
-              type="number"
-              required
-              min={1}
-              max={50}
-              value={capacity}
-              onChange={(e) => setCapacity(e.target.valueAsNumber || 0)}
               className={inputClass}
             />
           </label>

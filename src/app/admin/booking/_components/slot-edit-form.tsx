@@ -17,7 +17,6 @@ export type SlotEditData = {
   date: string;
   time: string;
   durationMinutes: number;
-  capacity: number;
   allowAerobatic: boolean;
   bookingOpen: boolean;
   dutyPilots: DutyPilot[];
@@ -39,7 +38,6 @@ export function SlotEditForm({
   const [date, setDate] = useState(osloDateKey(slot.startsAt));
   const [time, setTime] = useState(osloTimeKey(slot.startsAt));
   const [durationMinutes, setDurationMinutes] = useState(slot.durationMinutes);
-  const [capacity, setCapacity] = useState(slot.capacity);
   const [allowAerobatic, setAllowAerobatic] = useState(slot.allowAerobatic);
   const [bookingOpen, setBookingOpen] = useState(slot.bookingOpen);
   const [dutyPilots, setDutyPilots] = useState<DutyPilot[]>(() =>
@@ -64,7 +62,6 @@ export function SlotEditForm({
           date,
           time,
           durationMinutes,
-          capacity,
           allowAerobatic,
           bookingOpen,
           dutyPilots,
@@ -73,7 +70,7 @@ export function SlotEditForm({
         });
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         <label className={labelClass}>
           Dato
           <input
@@ -103,18 +100,6 @@ export function SlotEditForm({
             max={480}
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(e.target.valueAsNumber || 0)}
-            className={inputClass}
-          />
-        </label>
-        <label className={labelClass}>
-          Kapasitet
-          <input
-            type="number"
-            required
-            min={1}
-            max={50}
-            value={capacity}
-            onChange={(e) => setCapacity(e.target.valueAsNumber || 0)}
             className={inputClass}
           />
         </label>
