@@ -40,8 +40,9 @@ const sections: { title: string; items: string[] }[] = [
   {
     title: "Avbestilling og endring",
     items: [
-      `Du kan avbestille eller endre tidspunkt selv mer enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Avbestiller du innen fristen, får du hele beløpet tilbake.`,
-      `Ved avbestilling senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen gis det ikke refusjon, med mindre turen avlyses på grunn av vær eller av klubben.`,
+      `Du kan endre opplysninger, endre tidspunkt og avbestille selv mer enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Avbestiller du innen fristen, får du hele beløpet tilbake.`,
+      `Senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen kan bookingen ikke endres. Du kan fortsatt avbestille, men da gis det ikke refusjon, med mindre turen avlyses på grunn av vær eller av klubben.`,
+      "Fra kl. 20.00 dagen før turen er bookingen låst og kan ikke avbestilles på nettsiden.",
       "Møter du ikke opp til avtalt tid uten å ha avbestilt, gis det ikke refusjon.",
     ],
   },

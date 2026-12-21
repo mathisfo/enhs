@@ -6,9 +6,9 @@
 export const BOOKING_TIME_ZONE = "Europe/Oslo";
 
 /**
- * Customers may cancel or move a booking themselves up to this many hours
- * before start; the reserved amount is then released. Later there is no refund
- * (unless the club cancels).
+ * Customers may change, move or cancel a booking themselves up to this many
+ * hours before start; a cancellation then releases the reserved amount. Later
+ * they can only cancel, without refund, until booking closes the day before.
  */
 export const CUSTOMER_CANCELLATION_LIMIT_HOURS = 48;
 

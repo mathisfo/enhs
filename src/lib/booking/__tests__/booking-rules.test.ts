@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { bookingClosesAt, isWithinBookingWindow } from "../booking-window";
+import {
+  bookingClosesAt,
+  customerChangeWindow,
+  isWithinBookingWindow,
+} from "../booking-window";
 import { canCustomerCancel } from "../config";
 import { osloDateKey, osloTimeKey, osloToUtc } from "../oslo-time";
 
@@ -78,6 +82,36 @@ void describe("cancellation and booking windows", () => {
     assert.equal(
       bookingClosesAt(new Date("2026-01-01T00:30:00+01:00")).toISOString(),
       "2025-12-31T19:00:00.000Z",
+    );
+  });
+});
+
+void describe("customerChangeWindow", () => {
+  // Wednesday 10 June 2026 12:00 Oslo (10:00 UTC); locks Tuesday 20:00 Oslo.
+  const start = new Date("2026-06-10T10:00:00Z");
+
+  void it("is free more than 48 hours before", () => {
+    assert.equal(
+      customerChangeWindow(start, new Date("2026-06-08T09:59:00Z")),
+      "free",
+    );
+  });
+
+  void it("only allows cancelling without refund within 48 hours", () => {
+    assert.equal(
+      customerChangeWindow(start, new Date("2026-06-08T10:00:00Z")),
+      "lateCancelOnly",
+    );
+    assert.equal(
+      customerChangeWindow(start, new Date("2026-06-09T17:59:00Z")),
+      "lateCancelOnly",
+    );
+  });
+
+  void it("locks at 20:00 Oslo time the day before", () => {
+    assert.equal(
+      customerChangeWindow(start, new Date("2026-06-09T18:00:00Z")),
+      "locked",
     );
   });
 });

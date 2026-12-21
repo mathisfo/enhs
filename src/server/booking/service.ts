@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import {
+  customerChangeWindow,
   isWithinBookingWindow,
   shiftDateKey,
 } from "@/lib/booking/booking-window";
@@ -651,13 +652,51 @@ async function captureBooking(booking: BookingWithSlot, actor: string) {
   }
 }
 
-/** Marks a booking cancelled, returns the money and notifies the parties. */
+/**
+ * A customer's cancellation within 48 hours: there is no refund, so the
+ * reserved amount is charged before the booking is cancelled.
+ */
+async function chargeLateCancellation(booking: BookingWithSlot) {
+  const provider = getPaymentProvider();
+  try {
+    const remaining = booking.priceOre - booking.capturedOre;
+    if (remaining > 0) await provider.capture(booking.reference, remaining);
+    const snap = await provider.getPayment(booking.reference);
+    await db.booking.update({
+      where: { id: booking.id },
+      data: { ...amountsFrom(snap), paymentError: null },
+    });
+    await addEvent(
+      db,
+      booking.id,
+      "CAPTURED",
+      `Sen avbestilling: ${snap.capturedOre / 100} kr trukket i Vipps (ingen refusjon).`,
+      "kunde",
+    );
+    return true;
+  } catch (error) {
+    await addEvent(
+      db,
+      booking.id,
+      "CAPTURE_FAILED",
+      `Trekk ved sen avbestilling feilet: ${errorMessage(error)}`,
+      "kunde",
+    );
+    return false;
+  }
+}
+
+/**
+ * Marks a booking cancelled, returns the money (unless `keepPayment`, for a
+ * customer's late cancellation) and notifies the customer.
+ */
 async function cancelBookingInternal(opts: {
   bookingId: string;
   reason: CancellationReason;
   note?: string | null;
   actor: string;
   allowedStatuses: Booking["status"][];
+  keepPayment?: boolean;
 }) {
   const { count } = await db.booking.updateMany({
     where: { id: opts.bookingId, status: { in: opts.allowedStatuses } },
@@ -685,8 +724,12 @@ async function cancelBookingInternal(opts: {
     `${cancellationLabel(opts.reason)}${opts.note ? `: ${opts.note}` : ""}`,
     opts.actor,
   );
-  const refunded = await releaseFunds(booking, opts.actor);
-  await emailBookingCancelled(booking, opts.reason, opts.note);
+  const refunded = opts.keepPayment
+    ? false
+    : await releaseFunds(booking, opts.actor);
+  await emailBookingCancelled(booking, opts.reason, opts.note, {
+    charged: opts.keepPayment,
+  });
   return { booking, refunded };
 }
 
@@ -729,6 +772,7 @@ export async function getBookingForCustomer(token: string, email: string) {
 
 export function toCustomerView(b: BookingWithSlot, now = new Date()) {
   const active = b.status === "CONFIRMED" || b.status === "PENDING_PAYMENT";
+  const window = customerChangeWindow(b.slot.startsAt, now);
   return {
     id: b.id,
     reference: b.reference,
@@ -753,11 +797,13 @@ export function toCustomerView(b: BookingWithSlot, now = new Date()) {
       b.status === "PENDING_PAYMENT" && b.holdExpiresAt > now
         ? b.vippsRedirectUrl
         : null,
-    canEdit: active && b.slot.startsAt > now,
-    canCancel:
-      b.status === "CONFIRMED" && canCustomerCancel(b.slot.startsAt, now),
-    canReschedule:
-      b.status === "CONFIRMED" && canCustomerCancel(b.slot.startsAt, now),
+    // Changes are only possible more than 48 hours before; after that the
+    // customer may cancel without refund until the booking locks at 20:00
+    // the day before, when the ASL gets the passenger list.
+    canEdit: active && window === "free",
+    canCancel: b.status === "CONFIRMED" && window !== "locked",
+    cancelKeepsPayment: b.status === "CONFIRMED" && window === "lateCancelOnly",
+    canReschedule: b.status === "CONFIRMED" && window === "free",
     slot: {
       id: b.slot.id,
       startsAt: b.slot.startsAt,
@@ -831,10 +877,18 @@ export async function cancelBookingAsCustomer(token: string, email: string) {
       allowedStatuses: ["PENDING_PAYMENT"],
     });
   }
-  if (!canCustomerCancel(booking.slot.startsAt)) {
+  const window = customerChangeWindow(booking.slot.startsAt);
+  if (booking.status !== "CONFIRMED" || window === "locked") {
     throw new BookingError(
       "PRECONDITION_FAILED",
-      `Bookingen kan bare avbestilles mer enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Senere gis det ikke refusjon.`,
+      "Bookingen er låst fra kl. 20 dagen før turen. Ta kontakt med klubben.",
+    );
+  }
+  const late = window === "lateCancelOnly";
+  if (late && !(await chargeLateCancellation(booking))) {
+    throw new BookingError(
+      "INTERNAL_SERVER_ERROR",
+      "Avbestillingen kunne ikke fullføres. Prøv igjen, eller ta kontakt med klubben.",
     );
   }
   const result = await cancelBookingInternal({
@@ -842,6 +896,7 @@ export async function cancelBookingAsCustomer(token: string, email: string) {
     reason: "CUSTOMER",
     actor: "kunde",
     allowedStatuses: ["CONFIRMED"],
+    keepPayment: late,
   });
   await emailAdminBookingEvent("CANCELLED_BY_CUSTOMER", result.booking);
   return result;

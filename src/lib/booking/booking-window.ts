@@ -1,4 +1,4 @@
-import { BOOKING_CLOSES_DAY_BEFORE_AT } from "./config";
+import { BOOKING_CLOSES_DAY_BEFORE_AT, canCustomerCancel } from "./config";
 import { osloDateKey, osloToUtc } from "./oslo-time";
 
 /** The Oslo date key ("YYYY-MM-DD") the given number of days later. */
@@ -20,4 +20,21 @@ export function isWithinBookingWindow(
   now: Date = new Date(),
 ): boolean {
   return now < bookingClosesAt(slotStartsAt);
+}
+
+/**
+ * What the customer may still do with a confirmed booking:
+ * - "free": change, move or cancel; a cancellation releases the money.
+ * - "lateCancelOnly": within 48 hours, only cancel, and the money is kept.
+ * - "locked": from 20:00 the day before the ASL has the list; nothing.
+ */
+export type CustomerChangeWindow = "free" | "lateCancelOnly" | "locked";
+
+export function customerChangeWindow(
+  slotStartsAt: Date,
+  now: Date = new Date(),
+): CustomerChangeWindow {
+  if (canCustomerCancel(slotStartsAt, now)) return "free";
+  if (now < bookingClosesAt(slotStartsAt)) return "lateCancelOnly";
+  return "locked";
 }

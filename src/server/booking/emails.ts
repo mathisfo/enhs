@@ -66,7 +66,7 @@ Administrer bookingen din (endre opplysninger, legg til kommentar eller avbestil
 ${manageUrl(token)}
 Du må oppgi e-postadressen ${b.email} for å åpne bookingen.
 
-Du kan avbestille eller flytte turen frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Senere gis det ikke refusjon.${CLUB_SIGNATURE}`,
+Du kan endre, flytte eller avbestille turen frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Senere kan du bare avbestille, uten refusjon, frem til kl. 20 dagen før.${CLUB_SIGNATURE}`,
   });
 }
 
@@ -74,6 +74,7 @@ export async function emailBookingCancelled(
   b: BookingWithSlot,
   reason: CancellationReason,
   note?: string | null,
+  opts: { charged?: boolean } = {},
 ) {
   const weather = reason === "WEATHER";
   return sendEmail({
@@ -98,7 +99,11 @@ ${
 ${note ? `\n${reason === "WEATHER" || reason === "ADMIN" ? "Begrunnelse fra klubben" : "Melding fra klubben"}: ${note}\n` : ""}
 ${bookingSummary(b)}
 
-Hele beløpet blir frigitt/refundert i Vipps. Det kan ta noen virkedager før pengene er tilbake på kontoen din.
+${
+  opts.charged
+    ? `Du avbestilte senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Etter vilkårene gis det da ikke refusjon, og beløpet på ${formatNok(b.priceOre)} er trukket i Vipps.`
+    : "Hele beløpet blir frigitt/refundert i Vipps. Det kan ta noen virkedager før pengene er tilbake på kontoen din."
+}
 ${weather || reason === "ADMIN" ? `\nDu er hjertelig velkommen til å booke et nytt tidspunkt: ${absoluteUrl("/booking")}` : ""}${CLUB_SIGNATURE}`,
   });
 }
@@ -274,7 +279,13 @@ export async function emailAdminBookingEvent(
 
 ${pilotLine(b)}
   Referanse: ${b.reference}
-${event === "CANCELLED_BY_CUSTOMER" ? "\nKunden har avbestilt selv, og reservasjonen i Vipps frigis.\n" : ""}
+${
+  event === "CANCELLED_BY_CUSTOMER"
+    ? b.capturedOre > b.refundedOre
+      ? `\nKunden avbestilte senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Ingen refusjon: ${formatNok(b.capturedOre - b.refundedOre)} er trukket i Vipps.\n`
+      : "\nKunden har avbestilt selv, og reservasjonen i Vipps frigis.\n"
+    : ""
+}
 Se bookingen i administrasjonen: ${absoluteUrl("/admin/booking")}
 
 Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,

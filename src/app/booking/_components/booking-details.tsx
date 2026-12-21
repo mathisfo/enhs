@@ -231,12 +231,20 @@ export function BookingDetails({
         </Card>
       )}
 
+      {booking.status === "CONFIRMED" && booking.cancelKeepsPayment && (
+        <InfoBox>
+          Det er mindre enn {CUSTOMER_CANCELLATION_LIMIT_HOURS} timer til turen,
+          så bookingen kan ikke lenger endres eller flyttes. Du kan fortsatt
+          avbestille frem til kl. 20 dagen før, men da gis det ikke refusjon.
+          Avlyser vi på grunn av vær, får du hele beløpet tilbake.
+        </InfoBox>
+      )}
       {booking.status === "CONFIRMED" && !booking.canCancel && (
         <InfoBox>
-          Bookingen kan bare avbestilles eller flyttes mer enn{" "}
-          {CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Ta kontakt med
-          klubben på {contactLink} hvis du ikke kan komme. Avlyser vi på grunn
-          av vær, får du hele beløpet tilbake.
+          Bookingen er låst fra kl. 20 dagen før turen, når vakthavende pilot
+          har fått passasjerlisten. Ta kontakt med klubben på {contactLink} hvis
+          du ikke kan komme. Avlyser vi på grunn av vær, får du hele beløpet
+          tilbake.
         </InfoBox>
       )}
 
@@ -368,7 +376,9 @@ function StatusSection({
           {booking.cancellationReason === "WEATHER" ||
           booking.cancellationReason === "ADMIN"
             ? "Du får hele beløpet tilbake. Vi håper du vil booke et nytt tidspunkt!"
-            : "Ønsker du å fly en annen dag, er du velkommen til å booke på nytt."}
+            : booking.capturedOre > booking.refundedOre
+              ? `Bookingen ble avbestilt senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen, så beløpet på ${formatNok(booking.capturedOre - booking.refundedOre)} refunderes ikke. Ønsker du å fly en annen dag, er du velkommen til å booke på nytt.`
+              : "Ønsker du å fly en annen dag, er du velkommen til å booke på nytt."}
         </p>
         <Link
           href="/booking"
@@ -632,15 +642,18 @@ function CancelPanel({
   onCancel: () => void;
 }) {
   const pending = booking.status === "PENDING_PAYMENT";
+  const keepsPayment = booking.cancelKeepsPayment;
   const cancel = api.booking.cancel.useMutation({
     onSuccess: ({ booking: next, refunded }) => {
       onDone(
         next,
         pending
           ? "Bookingen er avbrutt og plassen er frigitt."
-          : refunded
-            ? "Bookingen er avbestilt. Det reserverte beløpet frigis i Vipps, og du får en bekreftelse på e-post."
-            : `Bookingen er avbestilt, men vi fikk ikke frigitt beløpet automatisk. Vi ordner det manuelt – ta kontakt på ${CONTACT_EMAIL} hvis du ikke har fått pengene tilbake innen noen dager.`,
+          : keepsPayment
+            ? "Bookingen er avbestilt. Beløpet refunderes ikke, og du får en bekreftelse på e-post."
+            : refunded
+              ? "Bookingen er avbestilt. Det reserverte beløpet frigis i Vipps, og du får en bekreftelse på e-post."
+              : `Bookingen er avbestilt, men vi fikk ikke frigitt beløpet automatisk. Vi ordner det manuelt – ta kontakt på ${CONTACT_EMAIL} hvis du ikke har fått pengene tilbake innen noen dager.`,
       );
     },
   });
@@ -658,7 +671,9 @@ function CancelPanel({
       <p id="cancel-description" className="leading-7 text-[#4f5a54]">
         {pending
           ? "Plassen frigis, og ingen betaling blir gjennomført."
-          : `Turen ${formatOsloDateTime(booking.slot.startsAt)} blir avbestilt, og hele beløpet på ${formatNok(booking.priceOre)} frigis i Vipps. Dette kan ikke angres.`}
+          : keepsPayment
+            ? `Turen ${formatOsloDateTime(booking.slot.startsAt)} blir avbestilt. Det er mindre enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer til turen, så du får ikke pengene tilbake: ${formatNok(booking.priceOre)} trekkes i Vipps. Dette kan ikke angres.`
+            : `Turen ${formatOsloDateTime(booking.slot.startsAt)} blir avbestilt, og hele beløpet på ${formatNok(booking.priceOre)} frigis i Vipps. Dette kan ikke angres.`}
       </p>
       {cancel.error && (
         <ErrorBox>
@@ -676,7 +691,9 @@ function CancelPanel({
             ? "Avbestiller …"
             : pending
               ? "Ja, avbryt bookingen"
-              : "Ja, avbestill"}
+              : keepsPayment
+                ? "Ja, avbestill uten refusjon"
+                : "Ja, avbestill"}
         </button>
         <button
           type="button"
