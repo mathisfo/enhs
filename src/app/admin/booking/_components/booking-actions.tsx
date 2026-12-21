@@ -223,7 +223,7 @@ export function BookingActions({
             if (!note.trim()) return;
             if (
               confirm(
-                `Avlyse bookingen til ${who}?\n\nPengene frigis/refunderes og kunden og piloten varsles på e-post.`,
+                `Avlyse bookingen til ${who}?\n\nPengene frigis/refunderes og kunden varsles på e-post.`,
               )
             ) {
               cancelBooking.mutate({
@@ -333,7 +333,7 @@ export function BookingActions({
           onMove={(targetSlotId, label) => {
             if (
               confirm(
-                `Flytte ${who} til ${label}?\n\nKunden og pilot(ene) varsles på e-post.`,
+                `Flytte ${who} til ${label}?\n\nKunden varsles på e-post.`,
               )
             ) {
               moveBooking.mutate({ id: booking.id, targetSlotId });

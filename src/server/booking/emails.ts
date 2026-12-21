@@ -281,10 +281,6 @@ Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
   });
 }
 
-export function describeBookingForPilot(b: Booking): string {
-  return pilotLine(b);
-}
-
 export function cancellationLabel(reason: CancellationReason): string {
   return CANCELLATION_REASON_LABELS[reason];
 }

@@ -93,7 +93,7 @@ export function SlotCard({
   const cancelSlot = api.bookingAdmin.cancelSlot.useMutation({
     onSuccess: async (r) => {
       onRemoved(
-        `Slot kl. ${formatOsloTime(slot.startsAt)} avlyst. ${r.cancelled} booking(er) avlyst og refundert, kunder og ASL er varslet. Bookingene finnes under «Alle bookinger».` +
+        `Slot kl. ${formatOsloTime(slot.startsAt)} avlyst. ${r.cancelled} booking(er) avlyst og refundert, og kundene er varslet. Bookingene finnes under «Alle bookinger».` +
           (r.refundFailures
             ? `\n${r.refundFailures} refusjon(er) feilet – se «Trenger oppfølging».`
             : ""),
@@ -312,7 +312,7 @@ export function SlotCard({
             if (!cancelNote.trim()) return;
             if (
               confirm(
-                `${CANCELLATION_REASON_LABELS[mode]}?\n\nAlle bookinger refunderes og kunder + ASL varsles.`,
+                `${CANCELLATION_REASON_LABELS[mode]}?\n\nAlle bookinger refunderes og kundene varsles.`,
               )
             ) {
               clear();

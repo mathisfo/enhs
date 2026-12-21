@@ -31,7 +31,6 @@ import {
 } from "../../../generated/prisma";
 import {
   cancellationLabel,
-  describeBookingForPilot,
   emailAdminBookingEvent,
   emailBookingCancelled,
   emailBookingCompleted,
@@ -155,6 +154,8 @@ async function pilotDaySlots(pilotEmail: string, date: Date) {
 /**
  * E-mails the duty pilots (ASL) of a slot – or the given recipients – each
  * with their own up-to-date overview of the day. Returns true if all were sent.
+ * The ASL only gets the evening list (runBookingJobs) and the admin's manual
+ * overview: booking changes do not e-mail the ASL.
  */
 export async function notifyPilot(
   slot: Pick<BookingSlot, "id" | "startsAt">,
@@ -185,17 +186,6 @@ export async function notifyPilot(
 
 const pilotNames = (pilots: PilotRef[]) =>
   pilots.map((p) => p.name ?? p.email).join(", ");
-
-/**
- * Whether anyone is coming to the slot. The ASL is only told about slots
- * with bookings: an empty slot needs nothing from them.
- */
-async function slotHasBookings(slotId: string) {
-  const confirmed = await db.booking.count({
-    where: { slotId, status: "CONFIRMED" },
-  });
-  return confirmed > 0;
-}
 
 export type DutyPilotInput = { email: string; name?: string | null };
 
@@ -566,11 +556,6 @@ async function confirmAuthorizedBooking(bookingId: string) {
 
   await emailBookingConfirmed(booking, tokenFor(booking));
   await emailAdminBookingEvent("BOOKED", booking);
-  await notifyPilot(
-    booking.slot,
-    `Ny booking ${formatOsloDateTime(booking.slot.startsAt)}`,
-    describeBookingForPilot(booking),
-  );
 }
 
 /**
@@ -673,7 +658,6 @@ async function cancelBookingInternal(opts: {
   note?: string | null;
   actor: string;
   allowedStatuses: Booking["status"][];
-  notifyPilot: boolean;
 }) {
   const { count } = await db.booking.updateMany({
     where: { id: opts.bookingId, status: { in: opts.allowedStatuses } },
@@ -703,13 +687,6 @@ async function cancelBookingInternal(opts: {
   );
   const refunded = await releaseFunds(booking, opts.actor);
   await emailBookingCancelled(booking, opts.reason, opts.note);
-  if (opts.notifyPilot) {
-    await notifyPilot(
-      booking.slot,
-      `Booking avlyst ${formatOsloDateTime(booking.slot.startsAt)}`,
-      `${cancellationLabel(opts.reason)}:\n${describeBookingForPilot(booking)}${opts.note ? `\n  Begrunnelse: ${opts.note}` : ""}`,
-    );
-  }
   return { booking, refunded };
 }
 
@@ -841,13 +818,6 @@ export async function updateBookingAsCustomer(
     `Kunden oppdaterte: ${changed.join(", ")}.`,
     "kunde",
   );
-  if (updated.status === "CONFIRMED") {
-    await notifyPilot(
-      updated.slot,
-      `Booking oppdatert ${formatOsloDateTime(updated.slot.startsAt)}`,
-      describeBookingForPilot(updated),
-    );
-  }
   return updated;
 }
 
@@ -859,7 +829,6 @@ export async function cancelBookingAsCustomer(token: string, email: string) {
       reason: "CUSTOMER",
       actor: "kunde",
       allowedStatuses: ["PENDING_PAYMENT"],
-      notifyPilot: false,
     });
   }
   if (!canCustomerCancel(booking.slot.startsAt)) {
@@ -873,7 +842,6 @@ export async function cancelBookingAsCustomer(token: string, email: string) {
     reason: "CUSTOMER",
     actor: "kunde",
     allowedStatuses: ["CONFIRMED"],
-    notifyPilot: true,
   });
   await emailAdminBookingEvent("CANCELLED_BY_CUSTOMER", result.booking);
   return result;
@@ -1010,7 +978,6 @@ export async function updateSlot(
   const oldEmails = new Set(oldPilots.map((p) => p.email));
   const added = newPilots.filter((p) => !oldEmails.has(p.email));
   const removed = oldPilots.filter((p) => !newEmails.has(p.email));
-  const staying = newPilots.filter((p) => oldEmails.has(p.email));
   const pilotsChanged = added.length > 0 || removed.length > 0;
 
   const updated = await db.bookingSlot.update({
@@ -1041,36 +1008,6 @@ export async function updateSlot(
     },
   });
 
-  // Changes to an empty slot are of no concern to the ASL.
-  if (!(await slotHasBookings(slotId))) return updated;
-
-  const onDuty = `Vakthavende ASL: ${pilotNames(newPilots)}`;
-  if (added.length) {
-    await notifyPilot(
-      updated,
-      `Du er satt som vakthavende ASL ${formatOsloDateTime(updated.startsAt)}`,
-      onDuty,
-      added,
-    );
-  }
-  if (removed.length) {
-    await notifyPilot(
-      slot,
-      `Du er ikke lenger vakthavende ASL ${formatOsloDateTime(slot.startsAt)}`,
-      onDuty,
-      removed,
-    );
-  }
-  if (staying.length && (startsAt || pilotsChanged)) {
-    await notifyPilot(
-      updated,
-      startsAt
-        ? `Slot flyttet fra ${formatOsloDateTime(slot.startsAt)} til ${formatOsloDateTime(updated.startsAt)}`
-        : `Endring i vakthavende ASL ${formatOsloDateTime(updated.startsAt)}`,
-      onDuty,
-      staying,
-    );
-  }
   return updated;
 }
 
@@ -1171,26 +1108,12 @@ export async function cancelSlot(
         note,
         actor,
         allowedStatuses: ["PENDING_PAYMENT", "CONFIRMED"],
-        notifyPilot: false,
       });
       if (result) results.push({ status: b.status, refunded: result.refunded });
     } catch (error) {
       console.error(`[booking] could not cancel ${b.id}`, error);
       results.push({ status: b.status, refunded: false });
     }
-  }
-  const cancelledConfirmed = results.filter(
-    (r) => r.status === "CONFIRMED",
-  ).length;
-  if (cancelledConfirmed > 0) {
-    const slot = await db.bookingSlot.findUniqueOrThrow({
-      where: { id: slotId },
-    });
-    await notifyPilot(
-      slot,
-      `Slot ${formatOsloDateTime(slot.startsAt)} er avlyst (${cancellationLabel(reason).toLowerCase()})`,
-      `${cancelledConfirmed} booking(er) er refundert og kundene er varslet.\nBegrunnelse: ${note}`,
-    );
   }
   return {
     cancelled: results.length,
@@ -1222,7 +1145,6 @@ export async function completeSlot(slotId: string, actor: string) {
         note: "Betaling ble ikke fullført før turen.",
         actor,
         allowedStatuses: ["PENDING_PAYMENT"],
-        notifyPilot: false,
       });
     } catch (error) {
       console.error(`[booking] could not cancel pending ${b.id}`, error);
@@ -1300,7 +1222,6 @@ export async function adminCancelBooking(
     note: requireClubNote(clubNote),
     actor,
     allowedStatuses: ["PENDING_PAYMENT", "CONFIRMED", "PAYMENT_FAILED"],
-    notifyPilot: true,
   });
 }
 
@@ -1315,7 +1236,6 @@ export async function adminRefundCompleted(
     note: requireClubNote(clubNote),
     actor,
     allowedStatuses: ["COMPLETED"],
-    notifyPilot: false,
   });
 }
 
@@ -1417,16 +1337,6 @@ export async function moveBooking(
   });
 
   await emailBookingMoved(booking, tokenFor(booking), fromSlot.startsAt);
-  await notifyPilot(
-    fromSlot,
-    `Booking flyttet bort fra ${formatOsloDateTime(fromSlot.startsAt)}`,
-    `Ny tid: ${formatOsloDateTime(booking.slot.startsAt)}\n${describeBookingForPilot(booking)}`,
-  );
-  await notifyPilot(
-    booking.slot,
-    `Booking flyttet til ${formatOsloDateTime(booking.slot.startsAt)}`,
-    describeBookingForPilot(booking),
-  );
   return booking;
 }
 
@@ -1466,17 +1376,6 @@ export async function adminUpdateBooking(
     "Opplysninger oppdatert av administrator.",
     actor,
   );
-  if (
-    updated.status === "CONFIRMED" &&
-    updated.slot.status === "OPEN" &&
-    updated.slot.startsAt > new Date()
-  ) {
-    await notifyPilot(
-      updated.slot,
-      `Opplysninger endret for ${updated.passengerName}`,
-      describeBookingForPilot(updated),
-    );
-  }
   return updated;
 }
 
