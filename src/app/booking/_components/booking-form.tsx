@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import {
-  BOOKING_CUTOFF_HOURS,
+  BOOKING_CLOSES_TEXT,
   CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCE_TYPES,
   EXPERIENCES,
@@ -423,8 +423,7 @@ export function BookingForm({
           </button>
           <p className="text-xs leading-5 text-[#6f7d72]">
             Plassen holdes av i {PAYMENT_HOLD_MINUTES} minutter mens du
-            fullfører i Vipps. Booking stenger {BOOKING_CUTOFF_HOURS} timer før
-            avgang.
+            fullfører i Vipps. {BOOKING_CLOSES_TEXT}
           </p>
         </div>
       </fieldset>

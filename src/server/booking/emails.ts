@@ -66,7 +66,7 @@ Administrer bookingen din (endre opplysninger, legg til kommentar eller avbestil
 ${manageUrl(token)}
 Du må oppgi e-postadressen ${b.email} for å åpne bookingen.
 
-Avbestilling er mulig frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen.${CLUB_SIGNATURE}`,
+Du kan avbestille eller flytte turen frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Senere gis det ikke refusjon.${CLUB_SIGNATURE}`,
   });
 }
 
@@ -207,10 +207,6 @@ export function pilotOverviewText(slots: PilotDaySlot[]): string {
     .join("\n\n");
 }
 
-function adminCopy(): string[] {
-  return env.BOOKING_ADMIN_EMAIL ? [env.BOOKING_ADMIN_EMAIL] : [];
-}
-
 /**
  * Who an e-mail to ASLs and admins really goes to. Outside production,
  * EMAIL_STAFF_REDIRECT sends it all to the developer instead, with a note
@@ -231,8 +227,7 @@ export function staffDelivery(
 
 /**
  * Notifies a duty pilot (ASL) about a booking change, always including who
- * comes when that day (booked slots only) so a single e-mail is enough. With several
- * ASLs on a slot only one of the e-mails should copy the admin (`copyAdmin`).
+ * comes when that day (booked slots only) so a single e-mail is enough.
  */
 export async function emailPilotUpdate(opts: {
   pilotEmail: string;
@@ -241,12 +236,8 @@ export async function emailPilotUpdate(opts: {
   headline: string;
   details?: string;
   daySlots: PilotDaySlot[];
-  copyAdmin?: boolean;
 }) {
-  const delivery = staffDelivery([
-    opts.pilotEmail,
-    ...(opts.copyAdmin === false ? [] : adminCopy()),
-  ]);
+  const delivery = staffDelivery([opts.pilotEmail]);
   return sendEmail({
     to: delivery.to,
     subject: `[Opplevelsestur] ${opts.headline} – ${formatOsloDate(opts.date)}`,
@@ -259,6 +250,32 @@ Hvem som kommer ${formatOsloDate(opts.date)} der du er vakthavende ASL:
 ${pilotOverviewText(opts.daySlots)}
 
 Se alle bookinger i administrasjonen: ${absoluteUrl("/admin/booking")}
+
+Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
+  });
+}
+
+/**
+ * Tells the booking admins (BOOKING_ADMIN_EMAIL) about a new booking or a
+ * customer's own cancellation. Without an admin address nothing is sent.
+ */
+export async function emailAdminBookingEvent(
+  event: "BOOKED" | "CANCELLED_BY_CUSTOMER",
+  b: BookingWithSlot,
+) {
+  if (!env.BOOKING_ADMIN_EMAIL) return true;
+  const delivery = staffDelivery([env.BOOKING_ADMIN_EMAIL]);
+  const what = event === "BOOKED" ? "Ny booking" : "Avbestilt av kunde";
+  const when = formatOsloDateTime(b.slot.startsAt);
+  return sendEmail({
+    to: delivery.to,
+    subject: `[Opplevelsestur] ${what}: ${when} – ${b.passengerName}`,
+    text: `${delivery.note}${what} ${when}.
+
+${pilotLine(b)}
+  Referanse: ${b.reference}
+${event === "CANCELLED_BY_CUSTOMER" ? "\nKunden har avbestilt selv, og reservasjonen i Vipps frigis.\n" : ""}
+Se bookingen i administrasjonen: ${absoluteUrl("/admin/booking")}
 
 Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
   });

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { canCustomerCancel, isWithinBookingWindow } from "../config";
+import { bookingClosesAt, isWithinBookingWindow } from "../booking-window";
+import { canCustomerCancel } from "../config";
 import { osloDateKey, osloTimeKey, osloToUtc } from "../oslo-time";
 
 void describe("osloToUtc", () => {
@@ -44,29 +45,39 @@ void describe("osloToUtc", () => {
 void describe("cancellation and booking windows", () => {
   const start = new Date("2026-06-10T10:00:00Z");
 
-  void it("allows customer cancellation only more than 24 hours before", () => {
+  void it("allows customer cancellation only more than 48 hours before", () => {
     assert.equal(
-      canCustomerCancel(start, new Date("2026-06-09T09:59:00Z")),
+      canCustomerCancel(start, new Date("2026-06-08T09:59:00Z")),
       true,
     );
     assert.equal(
-      canCustomerCancel(start, new Date("2026-06-09T10:00:00Z")),
+      canCustomerCancel(start, new Date("2026-06-08T10:00:00Z")),
       false,
     );
     assert.equal(
-      canCustomerCancel(start, new Date("2026-06-10T09:00:00Z")),
+      canCustomerCancel(start, new Date("2026-06-09T09:00:00Z")),
       false,
     );
   });
 
-  void it("closes booking shortly before start", () => {
+  void it("closes booking at 20:00 Oslo time the day before", () => {
+    // Summer (UTC+2): 20:00 Oslo on 9 June is 18:00 UTC.
     assert.equal(
-      isWithinBookingWindow(start, new Date("2026-06-09T10:00:00Z")),
+      bookingClosesAt(start).toISOString(),
+      "2026-06-09T18:00:00.000Z",
+    );
+    assert.equal(
+      isWithinBookingWindow(start, new Date("2026-06-09T17:59:00Z")),
       true,
     );
     assert.equal(
-      isWithinBookingWindow(start, new Date("2026-06-10T09:30:00Z")),
+      isWithinBookingWindow(start, new Date("2026-06-09T18:00:00Z")),
       false,
+    );
+    // Winter (UTC+1), and a slot just after midnight still closes the day before.
+    assert.equal(
+      bookingClosesAt(new Date("2026-01-01T00:30:00+01:00")).toISOString(),
+      "2025-12-31T19:00:00.000Z",
     );
   });
 });

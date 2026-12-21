@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/app/_components/site-header";
 import {
-  BOOKING_CUTOFF_HOURS,
+  BOOKING_CLOSES_TEXT,
   CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
   formatNok,
@@ -33,7 +33,7 @@ const sections: { title: string; items: string[] }[] = [
       `Du booker ved å velge et ledig tidspunkt og betale med Vipps. Prisen er ${formatNok(EXPERIENCES.STANDARD.priceOre)} for standard opplevelsestur og ${formatNok(EXPERIENCES.AEROBATIC.priceOre)} for opplevelsestur med akrobatikk.`,
       "Når du betaler, blir beløpet reservert på kontoen din i Vipps. Beløpet trekkes først når turen er gjennomført.",
       `Bookingen er bekreftet når betalingen er godkjent i Vipps. Plassen holdes av i inntil ${PAYMENT_HOLD_MINUTES} minutter mens du fullfører betalingen; fullføres den ikke, frigis plassen.`,
-      `Booking stenger ${BOOKING_CUTOFF_HOURS} timer før avgang.`,
+      BOOKING_CLOSES_TEXT,
       "Du får bekreftelse på e-post med en lenke der du kan se, endre og avbestille bookingen.",
     ],
   },
