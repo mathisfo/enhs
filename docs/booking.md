@@ -74,6 +74,9 @@ må nøklene være satt, ellers kan det ikke bookes.
 - Et slot har kapasitet 1 som standard (kan endres per slot).
 - Avlysning pga. vær eller av klubben gir alltid full refusjon. Ved no-show velger admin selv om
   beløpet trekkes eller refunderes.
+- Når klubben avlyser (et slot, en booking, refusjon av en gjennomført tur eller «Avslutt
+  booking» i oppfølgingspanelet), må admin skrive en begrunnelse. Den vises på kundens
+  bookingside, i e-posten til kunden, i varselet til ASL og i admin.
 - Alle tider vises og registreres i Europe/Oslo.
 
 ## Vakthavende ASL fra MyWebLog

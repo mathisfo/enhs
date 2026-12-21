@@ -220,6 +220,7 @@ export function BookingActions({
           className="flex flex-col gap-3 rounded-md border border-[#c55f3b]/30 bg-[#c55f3b]/5 p-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!note.trim()) return;
             if (
               confirm(
                 `Avlyse bookingen til ${who}?\n\nPengene frigis/refunderes og kunden og piloten varsles på e-post.`,
@@ -228,7 +229,7 @@ export function BookingActions({
               cancelBooking.mutate({
                 id: booking.id,
                 reason,
-                note: note.trim() || null,
+                note: note.trim(),
               });
             }
           }}
@@ -246,16 +247,7 @@ export function BookingActions({
               <option value="ADMIN">{CANCELLATION_REASON_LABELS.ADMIN}</option>
             </select>
           </label>
-          <label className={labelClass}>
-            Melding til kunden (valgfritt)
-            <textarea
-              rows={2}
-              maxLength={1000}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className={inputClass}
-            />
-          </label>
+          <ClubNoteField value={note} onChange={setNote} />
           <FormButtons
             submitLabel={
               cancelBooking.isPending ? "Avlyser …" : "Avlys og refunder"
@@ -272,6 +264,7 @@ export function BookingActions({
           className="flex flex-col gap-3 rounded-md border border-[#c55f3b]/30 bg-[#c55f3b]/5 p-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!note.trim()) return;
             if (
               confirm(
                 `Refundere ${formatNok(booking.capturedOre - booking.refundedOre)} til ${who}?\n\nBookingen settes til avlyst og kunden varsles.`,
@@ -279,21 +272,12 @@ export function BookingActions({
             ) {
               refundCompleted.mutate({
                 id: booking.id,
-                note: note.trim() || null,
+                note: note.trim(),
               });
             }
           }}
         >
-          <label className={labelClass}>
-            Melding til kunden (valgfritt)
-            <textarea
-              rows={2}
-              maxLength={1000}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className={inputClass}
-            />
-          </label>
+          <ClubNoteField value={note} onChange={setNote} />
           <FormButtons
             submitLabel={
               refundCompleted.isPending ? "Refunderer …" : "Refunder"
@@ -393,5 +377,31 @@ function FormButtons({
         Avbryt
       </button>
     </div>
+  );
+}
+
+/** Required reason when the club cancels; the customer sees it everywhere. */
+function ClubNoteField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={labelClass}>
+      Begrunnelse til kunden
+      <textarea
+        rows={2}
+        required
+        maxLength={1000}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+      />
+      <span className="text-xs font-normal text-[#4f5a54]">
+        Vises på kundens bookingside, i e-posten til kunden og her i admin.
+      </span>
+    </label>
   );
 }

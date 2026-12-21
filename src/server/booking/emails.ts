@@ -81,7 +81,9 @@ export async function emailBookingCancelled(
     replyTo: CLUB_REPLY_TO,
     subject: weather
       ? `Avlyst pga. vær: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`
-      : `Avbestilt: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`,
+      : reason === "ADMIN"
+        ? `Avlyst av klubben: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`
+        : `Avbestilt: seilflytur ${formatOsloDateTime(b.slot.startsAt)}`,
     text: `Hei ${b.contactName}!
 
 ${
@@ -93,7 +95,7 @@ ${
         ? "Betalingen din kom dessverre etter at reservasjonstiden gikk ut, og tidspunktet ble booket av noen andre."
         : "Bookingen din er dessverre avlyst av klubben."
 }
-${note ? `\nMelding fra klubben: ${note}\n` : ""}
+${note ? `\n${reason === "WEATHER" || reason === "ADMIN" ? "Begrunnelse fra klubben" : "Melding fra klubben"}: ${note}\n` : ""}
 ${bookingSummary(b)}
 
 Hele beløpet blir frigitt/refundert i Vipps. Det kan ta noen virkedager før pengene er tilbake på kontoen din.

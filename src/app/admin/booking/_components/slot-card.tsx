@@ -319,6 +319,7 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
           className="mt-4 flex flex-col gap-3 rounded-md border border-[#c55f3b]/30 bg-[#c55f3b]/5 p-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!cancelNote.trim()) return;
             if (
               confirm(
                 `${CANCELLATION_REASON_LABELS[mode]}?\n\nAlle bookinger refunderes og kunder + ASL varsles.`,
@@ -328,7 +329,7 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
               cancelSlot.mutate({
                 id: slot.id,
                 reason: mode,
-                note: cancelNote.trim() || null,
+                note: cancelNote.trim(),
               });
             }
           }}
@@ -340,19 +341,24 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
               : "ingen bookinger"}
           </p>
           <label className={labelClass}>
-            Melding til kundene (valgfritt)
+            Begrunnelse til kundene
             <textarea
               rows={2}
+              required
               maxLength={1000}
               value={cancelNote}
               onChange={(e) => setCancelNote(e.target.value)}
               placeholder={
                 mode === "WEATHER"
                   ? "F.eks. «For sterk vind i dag – book gjerne en ny dato.»"
-                  : ""
+                  : "F.eks. «Flyet er på verksted.»"
               }
               className={inputClass}
             />
+            <span className="text-xs font-normal text-[#4f5a54]">
+              Vises på kundenes bookingside, i e-posten til kundene og her i
+              admin.
+            </span>
           </label>
           <div className="flex gap-2">
             <button

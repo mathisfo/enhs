@@ -1,6 +1,10 @@
 "use client";
 
-import { EXPERIENCES, formatNok } from "@/lib/booking/config";
+import {
+  CANCELLATION_REASON_LABELS,
+  EXPERIENCES,
+  formatNok,
+} from "@/lib/booking/config";
 import { BookingActions } from "./booking-actions";
 import { type AdminBooking, BookingStatusBadge } from "./shared";
 
@@ -41,6 +45,31 @@ export function ContactInfo({ booking }: { booking: AdminBooking }) {
   );
 }
 
+/** Why a cancelled booking was cancelled, with the club's reason if any. */
+export function CancellationInfo({
+  booking,
+  className = "",
+}: {
+  booking: Pick<
+    AdminBooking,
+    "status" | "cancellationReason" | "cancellationNote"
+  >;
+  className?: string;
+}) {
+  if (booking.status !== "CANCELLED" || !booking.cancellationReason) {
+    return null;
+  }
+  return (
+    <p className={`text-sm whitespace-pre-line ${className}`}>
+      <span className="font-semibold">
+        {CANCELLATION_REASON_LABELS[booking.cancellationReason]}
+        {booking.cancellationNote ? ": " : ""}
+      </span>
+      {booking.cancellationNote}
+    </p>
+  );
+}
+
 /** A booking inside a slot card: summary plus actions. */
 export function BookingItem({ booking }: { booking: AdminBooking }) {
   const experience = EXPERIENCES[booking.experienceType];
@@ -70,6 +99,7 @@ export function BookingItem({ booking }: { booking: AdminBooking }) {
             {experience.label} · {formatNok(booking.priceOre)}
           </p>
           <PaymentSummary booking={booking} />
+          <CancellationInfo booking={booking} className="mt-1" />
           {booking.comment && (
             <p className="mt-1 text-sm whitespace-pre-line">
               <span className="font-semibold">Kommentar: </span>
