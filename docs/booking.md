@@ -50,8 +50,8 @@ må nøklene være satt, ellers kan det ikke bookes.
      være verifisert). Uten nøkkel logges e-post til konsollen i utvikling.
    - `BOOKING_ADMIN_EMAIL` (valgfri) – får kopi av alle pilotvarsler.
    - `MY_WEBLOG_CLIENT_ID`, `MY_WEBLOG_CLIENT_SECRET` – MyWebLog API v5 (se under), brukes til å
-     hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP` – navn eller id på ASL-gruppen i
-     MyWebLog (standard `ASL`).
+     hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP_ID` – id på ASL-gruppen i MyWebLog
+     (standard `853`, «Seil Instruktører»).
    - `CRON_SECRET` – beskytter `/api/cron/booking`.
 3. Registrer Vipps-webhook (én gang per miljø) og lagre hemmeligheten som `VIPPS_WEBHOOK_SECRET`:
    ```bash
@@ -75,11 +75,15 @@ må nøklene være satt, ellers kan det ikke bookes.
 
 ## Vakthavende ASL fra MyWebLog
 
-`src/server/myweblog/asl.ts` henter aktive brukere fra
-`GET /main/v5/users?active=true&include=user_groups,email,phone` i MyWebLog og plukker ut
-medlemmene i ASL-gruppen (blokken `user_groups`, matcher gruppe-id, gruppenavn `ASL` eller
-«Ansvarlig seilflyger»). E-post er første adresse MyWebLog ikke har merket som ugyldig, og
-telefon er `phone.mobile.e164`. Listen caches i 10 minutter og kan oppdateres fra admin.
+`src/server/myweblog/asl.ts` bygger ASL-listen i to steg:
+
+1. `GET /main/v5/user-groups/853?include=users` – de aktive medlemmene i ASL-gruppen
+   («Seil Instruktører», kan overstyres med `MY_WEBLOG_ASL_GROUP_ID`).
+2. `GET /main/v5/users/{id}?include=email,phone` for hvert medlem (fire om gangen), fordi
+   gruppen bare gir id og navn. Slik leses ikke kontaktinfo om resten av klubbens medlemmer.
+
+E-post er første adresse MyWebLog ikke har merket som ugyldig, og telefon er
+`phone.mobile.e164`. Listen caches i 10 minutter og kan oppdateres fra admin.
 
 - Bare ASLer med e-post i MyWebLog kan velges. Nye piloter på et slot valideres mot listen på
   serveren; piloter som allerede står på et slot beholdes selv om de senere går ut av gruppen.
@@ -100,7 +104,7 @@ All kontakt med MyWebLog går gjennom `src/server/myweblog/client.ts`, mot
   2028-01-01.
 - **Rettigheter på nøkkelen** (settes i MyWebLog under Integrations > API): lesetilgang (`r`) til
   **Objects** (`objects`) for Flyparken og flyplasstatus, og til **Users** (`users`) for
-  ASL-gruppen (`user_groups`, e-post og mobil). «Users, sensitive data» (`users_sensitive`),
+  ASL-gruppen (`/user-groups`, e-post og mobil). «Users, sensitive data» (`users_sensitive`),
   Bookings, Logbook og Economy trengs ikke. La IP-listen på nøkkelen stå tom: Vercel har ikke
   faste IP-adresser.
 - **Lister** hentes med `limit=500` og følger `links.next` til den er `null`.
