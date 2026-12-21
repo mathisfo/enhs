@@ -95,13 +95,20 @@ export function slotCounts(slot: AdminSlot, now = new Date()) {
   };
 }
 
-export type SlotState = "open" | "full" | "closed" | "cancelled" | "completed";
+export type SlotState =
+  | "open"
+  | "full"
+  | "held"
+  | "closed"
+  | "cancelled"
+  | "completed";
 
 export function slotState(slot: AdminSlot, now = new Date()): SlotState {
   if (slot.status === "CANCELLED") return "cancelled";
   if (slot.status === "COMPLETED") return "completed";
-  const { free } = slotCounts(slot, now);
-  if (free <= 0) return "full";
+  const { free, booked } = slotCounts(slot, now);
+  // Full only because someone is still paying: not booked yet.
+  if (free <= 0) return booked > 0 ? "full" : "held";
   if (!slot.bookingOpen) return "closed";
   return "open";
 }
@@ -115,8 +122,12 @@ export const SLOT_STATE_STYLES: Record<
     className: "bg-emerald-100 text-emerald-900 border-emerald-300",
   },
   full: {
-    label: "Fullt",
-    className: "bg-[#c55f3b]/15 text-[#9c3f1f] border-[#c55f3b]/40",
+    label: "Booket",
+    className: "bg-[#13251f] text-white border-[#13251f]",
+  },
+  held: {
+    label: "Venter på betaling",
+    className: "bg-amber-50 text-amber-900 border-amber-400 border-dashed",
   },
   closed: {
     label: "Stengt for booking",

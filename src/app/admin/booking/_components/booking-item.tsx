@@ -87,9 +87,9 @@ export function BookingItem({ booking }: { booking: AdminBooking }) {
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold">
+            <p className="text-lg leading-snug font-semibold">
               {booking.passengerName}{" "}
-              <span className="font-normal text-[#4f5a54]">
+              <span className="text-base font-normal text-[#4f5a54]">
                 ({booking.passengerWeightKg} kg)
               </span>
             </p>

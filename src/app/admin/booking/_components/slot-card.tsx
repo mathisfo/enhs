@@ -138,11 +138,14 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <SlotStateBadge state={state} />
-          <span className="rounded-full bg-black/5 px-2.5 py-0.5 font-semibold">
-            {counts.booked}/{slot.capacity} booket
-            {counts.pending ? ` · ${counts.pending} venter` : ""}
-          </span>
-          {isOpen && (
+          {slot.capacity > 1 && (
+            <span className="rounded-full bg-black/5 px-2.5 py-0.5 font-semibold">
+              {counts.booked}/{slot.capacity} booket
+              {counts.pending ? ` · ${counts.pending} venter` : ""}
+            </span>
+          )}
+          {/* Whether customers can book only matters while there is room. */}
+          {state === "open" && (
             <span className="rounded-full bg-black/5 px-2.5 py-0.5 font-semibold">
               {slot.bookingOpen ? "Åpen for booking" : "Stengt for booking"}
             </span>
@@ -179,6 +182,8 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
           )}
         </dl>
       )}
+
+      <BookedBy bookings={activeBookings} slotIsOpen={isOpen} />
 
       <div className="mt-4 flex flex-wrap gap-2">
         {isOpen && (
@@ -383,44 +388,77 @@ export function SlotCard({ slot }: { slot: AdminSlot }) {
         <Notice notice={notice} onClose={clear} />
       </div>
 
-      {slot.bookings.length > 0 && (
-        <div className="mt-4 border-t border-black/10 pt-3">
-          <h4 className="sr-only">Bookinger</h4>
-          {activeBookings.length === 0 ? (
-            <p className="text-sm text-[#6f7d72]">Ingen aktive bookinger.</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {activeBookings.map((b) => (
+      {inactiveBookings.length > 0 && (
+        <div className="mt-3">
+          <button
+            type="button"
+            className="text-sm font-semibold text-[#4f5a54] underline decoration-black/20 hover:decoration-black"
+            aria-expanded={showInactive}
+            onClick={() => setShowInactive((v) => !v)}
+          >
+            {showInactive ? "Skjul" : "Vis"} {inactiveBookings.length}{" "}
+            avlyst(e)/mislykket(e) booking(er)
+          </button>
+          {showInactive && (
+            <ul className="mt-3 flex flex-col gap-3">
+              {inactiveBookings.map((b) => (
                 <li key={b.id}>
                   <BookingItem booking={b} />
                 </li>
               ))}
             </ul>
           )}
-          {inactiveBookings.length > 0 && (
-            <div className="mt-3">
-              <button
-                type="button"
-                className="text-sm font-semibold text-[#4f5a54] underline decoration-black/20 hover:decoration-black"
-                aria-expanded={showInactive}
-                onClick={() => setShowInactive((v) => !v)}
-              >
-                {showInactive ? "Skjul" : "Vis"} {inactiveBookings.length}{" "}
-                avlyst(e)/mislykket(e) booking(er)
-              </button>
-              {showInactive && (
-                <ul className="mt-3 flex flex-col gap-3">
-                  {inactiveBookings.map((b) => (
-                    <li key={b.id}>
-                      <BookingItem booking={b} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
         </div>
       )}
     </article>
+  );
+}
+
+/**
+ * Who is flying on this slot, set apart from the slot's own details so it is
+ * obvious at a glance whether (and by whom) the slot is booked.
+ */
+function BookedBy({
+  bookings,
+  slotIsOpen,
+}: {
+  bookings: AdminSlot["bookings"];
+  slotIsOpen: boolean;
+}) {
+  if (bookings.length === 0) {
+    return (
+      <p className="mt-4 rounded-lg border border-dashed border-black/15 px-3 py-2.5 text-sm text-[#6f7d72]">
+        {slotIsOpen ? "Ikke booket ennå." : "Ingen bookinger."}
+      </p>
+    );
+  }
+  const anyBooked = bookings.some(
+    (b) => b.status === "CONFIRMED" || b.status === "COMPLETED",
+  );
+  return (
+    <section
+      className={`mt-4 rounded-lg border p-3 sm:p-4 ${
+        anyBooked
+          ? "border-emerald-300 bg-emerald-50"
+          : "border-dashed border-amber-400 bg-amber-50"
+      }`}
+    >
+      <h4
+        className={`mb-2.5 text-xs font-bold tracking-wide uppercase ${
+          anyBooked ? "text-emerald-900" : "text-amber-900"
+        }`}
+      >
+        {anyBooked
+          ? "Dette slot-et er booket av"
+          : "Reservert – venter på betaling"}
+      </h4>
+      <ul className="flex flex-col gap-3">
+        {bookings.map((b) => (
+          <li key={b.id}>
+            <BookingItem booking={b} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
