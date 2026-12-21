@@ -186,19 +186,23 @@ export type PilotDaySlot = BookingSlot & {
   pilots: { email: string; name: string | null }[];
 };
 
-function pilotOverviewText(slots: PilotDaySlot[]): string {
-  if (slots.length === 0) return "Ingen slots.";
-  return slots
-    .map((slot) => {
-      const active = slot.bookings.filter(
-        (b) => b.status === "CONFIRMED" || b.status === "COMPLETED",
-      );
-      const header = `${formatOsloTime(slot.startsAt)} (${slot.durationMinutes} min) – ${active.length}/${slot.capacity} booket${slot.status === "CANCELLED" ? " – AVLYST" : slot.status === "COMPLETED" ? " – GJENNOMFØRT" : ""}`;
+const isActiveForPilot = (b: Booking) =>
+  b.status === "CONFIRMED" || b.status === "COMPLETED";
+
+/**
+ * Who comes when: only slots with bookings, since the ASL has nothing to do
+ * for an empty slot. Exported for tests.
+ */
+export function pilotOverviewText(slots: PilotDaySlot[]): string {
+  const booked = slots
+    .map((slot) => ({ slot, active: slot.bookings.filter(isActiveForPilot) }))
+    .filter(({ active }) => active.length > 0);
+  if (booked.length === 0) return "Ingen bookinger.";
+  return booked
+    .map(({ slot, active }) => {
+      const header = `${formatOsloTime(slot.startsAt)} (${slot.durationMinutes} min)${slot.status === "COMPLETED" ? " – GJENNOMFØRT" : ""}`;
       const pilots = `  ASL: ${slot.pilots.map((p) => p.name ?? p.email).join(", ")}`;
-      const body = active.length
-        ? active.map(pilotLine).join("\n")
-        : "  Ingen bookinger ennå.";
-      return `${header}\n${pilots}\n${body}`;
+      return `${header}\n${pilots}\n${active.map(pilotLine).join("\n")}`;
     })
     .join("\n\n");
 }
@@ -208,8 +212,8 @@ function adminCopy(): string[] {
 }
 
 /**
- * Notifies a duty pilot (ASL) about a change, always including the pilot's full
- * up-to-date programme for that day so a single e-mail is enough. With several
+ * Notifies a duty pilot (ASL) about a booking change, always including who
+ * comes when that day (booked slots only) so a single e-mail is enough. With several
  * ASLs on a slot only one of the e-mails should copy the admin (`copyAdmin`).
  */
 export async function emailPilotUpdate(opts: {
@@ -228,7 +232,7 @@ export async function emailPilotUpdate(opts: {
 
 ${opts.headline}.
 ${opts.details ? `\n${opts.details}\n` : ""}
-Oppdatert oversikt for ${formatOsloDate(opts.date)} der du er vakthavende ASL:
+Hvem som kommer ${formatOsloDate(opts.date)} der du er vakthavende ASL:
 
 ${pilotOverviewText(opts.daySlots)}
 
