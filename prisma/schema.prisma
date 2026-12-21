@@ -26,7 +26,7 @@ model Post {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  createdBy   User   @relation(fields: [createdById], references: [id])
+  createdBy   User   @relation(fields: [createdById], references: [id], onDelete: Cascade)
   createdById String
 
   @@index([name])
@@ -46,8 +46,10 @@ model News {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  author   User   @relation(fields: [authorId], references: [id])
-  authorId String
+  // The author's name when the item was written; kept if the user is deleted.
+  authorName String?
+  author     User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorId   String?
 
   @@index([published, createdAt])
 }
@@ -81,18 +83,20 @@ model Session {
 }
 
 model User {
-  id            String        @id @default(cuid())
-  name          String?
-  email         String?       @unique
-  emailVerified DateTime?
-  image         String?
-  role          Role          @default(USER)
-  passwordHash  String?
-  accounts      Account[]
-  sessions      Session[]
-  posts         Post[]
-  news          News[]
-  bookingSlots  BookingSlot[]
+  id             String        @id @default(cuid())
+  name           String?
+  email          String?       @unique
+  emailVerified  DateTime?
+  image          String?
+  role           Role          @default(USER)
+  // Admins sign in with MyWebLog (POST /login-checks); this is their MyWebLog user id.
+  myweblogUserId String?       @unique
+  memberNumber   String?
+  accounts       Account[]
+  sessions       Session[]
+  posts          Post[]
+  news           News[]
+  bookingSlots   BookingSlot[]
 }
 
 model VerificationToken {

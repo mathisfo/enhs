@@ -121,7 +121,7 @@ export function AdminNews() {
                     </div>
                     <p className="mt-1 text-xs text-[#6f7d72]">
                       {dateFormatter.format(item.createdAt)}
-                      {item.author.name ? ` · ${item.author.name}` : ""}
+                      {item.authorName ? ` · ${item.authorName}` : ""}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-2 text-sm font-semibold">
