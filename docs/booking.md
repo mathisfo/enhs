@@ -3,16 +3,16 @@
 Kunder booker en opplevelsestur i en kalender (`/booking`), betaler med Vipps og
 administrerer bookingen selv via en lenke med token + e-postadresse. Bookingadministratorer
 (medlemmer på adminlisten, se [Innlogging og tilgang](#innlogging-og-tilgang)) frigir slots og følger opp i `/admin/booking`. Vakthavende
-pilot – én eller flere ASLer (ansvarlig seilflyger) – får e-post om hvem som kommer når, ved
-hver endring i bookingene.
+pilot – én eller flere ASLer (ansvarlig seilflyger) – får listen over morgendagens passasjerer
+på e-post kvelden før.
 
 ## Roller og flyt
 
-| Rolle                    | Hva de gjør                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Booker**               | Velger dag og tidspunkt i kalenderen, velger tur (standard / akrobatikk), fyller inn kontakt- og passasjeropplysninger, godtar vilkår og betaler med Vipps. Får e-post med lenke til `/booking/administrer?token=…` og må oppgi e-postadressen sin for å åpne bookingen. Kan endre opplysninger/kommentar, flytte til et annet ledig tidspunkt og avbestille med full refusjon **mer enn 24 timer før**. Har man mistet lenken, kan man få den tilsendt på nytt.                                                                                         |
-| **Bookingadministrator** | Frigir slots (dato, ett eller flere klokkeslett, varighet, akrobatikk tillatt, én eller flere vakthavende ASLer). Ser alle bookinger i kalender og liste. Bekrefter at et slot er **gjennomført** (betalingen trekkes), eller **avlyser pga. vær** (alle bookinger refunderes og kundene får e-post). Slots uten bookinger avlyses ikke, de **slettes** (ingen får e-post). Avlyste og slettede slots forsvinner fra kalenderen; bookingene på dem står fortsatt under «Alle bookinger». Kan også avlyse, flytte, fullføre og refundere enkeltbookinger. |
-| **Vakthavende pilot**    | Må være ASL. Velges blant medlemmene i ASL-gruppen i MyWebLog; ett slot (og dermed hver booking på det) kan ha flere ASLer. ASL trenger bare å vite hvem som kommer når: hver ASL får egen e-post ved ny/endret/flyttet/avlyst booking, når de legges til/fjernes på et slot med bookinger og dagen før, med oversikt over dagens bookede slots (passasjer, vekt, kontaktinfo, kommentar). Slots uten bookinger gir ingen e-post. Admin kan også sende oversikten manuelt for en hel dag (knappen ved datoen).                                           |
+| Rolle                    | Hva de gjør                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Booker**               | Velger dag og tidspunkt i kalenderen, velger tur (standard / akrobatikk), fyller inn kontakt- og passasjeropplysninger, godtar vilkår og betaler med Vipps. Får e-post med lenke til `/booking/administrer?token=…` og må oppgi e-postadressen sin for å åpne bookingen. Kan endre opplysninger/kommentar, flytte til et annet ledig tidspunkt og avbestille **mer enn 48 timer før** (reservasjonen frigis). Senere kan bookingen ikke endres, bare avbestilles **uten refusjon** (beløpet trekkes) frem til kl. 20 dagen før; da er den låst. Booking stenger **kl. 20 dagen før** turen. Har man mistet lenken, kan man få den tilsendt på nytt. |
+| **Bookingadministrator** | Frigir slots (dato, ett eller flere klokkeslett, varighet, akrobatikk tillatt, én eller flere vakthavende ASLer). Ser alle bookinger i kalender og liste. Bekrefter at et slot er **gjennomført** (betalingen trekkes), eller **avlyser pga. vær** (alle bookinger refunderes og kundene får e-post). Slots uten bookinger avlyses ikke, de **slettes** (ingen får e-post). Avlyste og slettede slots forsvinner fra kalenderen; bookingene på dem står fortsatt under «Alle bookinger». Kan også avlyse, flytte, fullføre og refundere enkeltbookinger.                                                                                            |
+| **Vakthavende pilot**    | Må være ASL. Velges blant medlemmene i ASL-gruppen i MyWebLog; ett slot (og dermed hver booking på det) kan ha flere ASLer. ASL trenger bare å vite hvem som kommer når: hver ASL får **én e-post kvelden før etter kl. 20** (når bookingen har stengt) med morgendagens passasjerer (tidspunkt, passasjer, vekt, kontaktinfo, kommentar). Endringer i bookinger gir ingen e-post til ASL. Admin kan sende oversikten på nytt for en hel dag (knappen ved datoen).                                                                                                                                                                                  |
 
 ## Betaling (Vipps MobilePay ePayment)
 
@@ -49,7 +49,11 @@ må nøklene være satt, ellers kan det ikke bookes.
      salgsstedet fra portal.vippsmobilepay.com.
    - `RESEND_API_KEY`, `EMAIL_FROM` – e-post via [Resend](https://resend.com) (avsenderdomenet må
      være verifisert). Uten nøkkel logges e-post til konsollen i utvikling.
-   - `BOOKING_ADMIN_EMAIL` (valgfri) – får kopi av alle pilotvarsler.
+   - `BOOKING_ADMIN_EMAIL` (valgfri) – får e-post ved ny booking og når en kunde avbestiller.
+   - `EMAIL_STAFF_REDIRECT` (bare lokalt) – alle e-poster til ASLer og admin går hit i stedet,
+     med en linje øverst om hvem de ellers ville gått til. Ignoreres i produksjon. Uten eget
+     domene i Resend: sett `EMAIL_FROM="Drammen Flyklubb <onboarding@resend.dev>"`; da leverer
+     Resend bare til e-posten kontoen er registrert med og til `*@resend.dev`.
    - `MY_WEBLOG_CLIENT_ID`, `MY_WEBLOG_CLIENT_SECRET` – MyWebLog API v5 (se under), brukes til å
      hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP` – id på ASL-gruppen i MyWebLog
      (standard `853`, «Seil Instruktører»).
@@ -62,16 +66,19 @@ må nøklene være satt, ellers kan det ikke bookes.
    npm run vipps:webhook -- register https://enhs.no/api/vipps/webhook
    npm run vipps:webhook -- list
    ```
-4. Cron: `vercel.json` kjører `/api/cron/booking` daglig kl. 16:00 UTC (påminnelser for neste dag
-   til kunder og piloter, og avstemming av ubetalte bookinger). Andre plattformer: kall
+4. Cron: `vercel.json` kjører `/api/cron/booking` daglig kl. 19:05 UTC (20:05 vinter, 21:05
+   sommer): påminnelse til kunder, passasjerlisten for neste dag til ASL (sendes bare etter kl. 20
+   norsk tid, når bookingen har stengt), og avstemming av ubetalte bookinger. Andre plattformer: kall
    `GET /api/cron/booking` med `Authorization: Bearer $CRON_SECRET`.
 
 ## Regler (endres i `src/lib/booking/config.ts`)
 
 - Priser: standard 2 000 kr, akrobatikk 4 000 kr (prisen lagres på bookingen ved bestilling).
-- Avbestilling med full refusjon: mer enn 24 timer før. Kunden kan også flytte bookingen innenfor
-  samme frist.
-- Booking stenger 3 timer før start. Maks passasjervekt 105 kg.
+- Kunden kan endre, flytte og avbestille selv mer enn 48 timer før; reservasjonen frigis da.
+- Mellom 48 timer før og kl. 20 dagen før kan kunden bare avbestille, uten refusjon: beløpet trekkes
+  i Vipps før bookingen avlyses (feiler trekket, avlyses den ikke).
+- Fra kl. 20 dagen før er bookingen låst; ASL har da fått passasjerlisten.
+- Booking stenger kl. 20.00 dagen før turen. Maks passasjervekt 105 kg.
 - Et slot er én flygning med én passasjerplass. Kapasitet er alltid 1 og kan ikke endres i admin.
 - Avlysning pga. vær eller av klubben gir alltid full refusjon. Ved no-show velger admin selv om
   beløpet trekkes eller refunderes.

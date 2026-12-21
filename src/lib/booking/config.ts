@@ -5,11 +5,21 @@
 
 export const BOOKING_TIME_ZONE = "Europe/Oslo";
 
-/** Customers may cancel (with full refund) up to this many hours before start. */
-export const CUSTOMER_CANCELLATION_LIMIT_HOURS = 24;
+/**
+ * Customers may change, move or cancel a booking themselves up to this many
+ * hours before start; a cancellation then releases the reserved amount. Later
+ * they can only cancel, without refund, until booking closes the day before.
+ */
+export const CUSTOMER_CANCELLATION_LIMIT_HOURS = 48;
 
-/** New bookings close this many hours before the slot starts. */
-export const BOOKING_CUTOFF_HOURS = 3;
+/**
+ * New bookings close at this Oslo time on the day before the flight, when the
+ * duty pilot (ASL) gets the list of tomorrow's passengers.
+ */
+export const BOOKING_CLOSES_DAY_BEFORE_AT = "20:00";
+
+/** The booking deadline as told to customers. */
+export const BOOKING_CLOSES_TEXT = "Booking stenger kl. 20.00 dagen før turen.";
 
 /**
  * How long an unpaid booking reserves its seat. Vipps payments expire after
@@ -76,15 +86,5 @@ export function canCustomerCancel(
   return (
     slotStartsAt.getTime() - now.getTime() >
     CUSTOMER_CANCELLATION_LIMIT_HOURS * 60 * 60 * 1000
-  );
-}
-
-export function isWithinBookingWindow(
-  slotStartsAt: Date,
-  now: Date = new Date(),
-): boolean {
-  return (
-    slotStartsAt.getTime() - now.getTime() >
-    BOOKING_CUTOFF_HOURS * 60 * 60 * 1000
   );
 }

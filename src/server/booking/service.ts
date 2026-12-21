@@ -1,10 +1,16 @@
 import { randomBytes } from "node:crypto";
 
 import {
+  customerChangeWindow,
+  isWithinBookingWindow,
+  shiftDateKey,
+} from "@/lib/booking/booking-window";
+import {
+  BOOKING_CLOSES_DAY_BEFORE_AT,
   canCustomerCancel,
+  CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
   type ExperienceTypeKey,
-  isWithinBookingWindow,
   MAX_PASSENGER_WEIGHT_KG,
   PAYMENT_HOLD_MINUTES,
 } from "@/lib/booking/config";
@@ -26,7 +32,7 @@ import {
 } from "../../../generated/prisma";
 import {
   cancellationLabel,
-  describeBookingForPilot,
+  emailAdminBookingEvent,
   emailBookingCancelled,
   emailBookingCompleted,
   emailBookingConfirmed,
@@ -149,6 +155,8 @@ async function pilotDaySlots(pilotEmail: string, date: Date) {
 /**
  * E-mails the duty pilots (ASL) of a slot – or the given recipients – each
  * with their own up-to-date overview of the day. Returns true if all were sent.
+ * The ASL only gets the evening list (runBookingJobs) and the admin's manual
+ * overview: booking changes do not e-mail the ASL.
  */
 export async function notifyPilot(
   slot: Pick<BookingSlot, "id" | "startsAt">,
@@ -163,7 +171,7 @@ export async function notifyPilot(
       orderBy: { createdAt: "asc" },
     }));
   let allSent = pilots.length > 0;
-  for (const [i, pilot] of pilots.entries()) {
+  for (const pilot of pilots) {
     const sent = await emailPilotUpdate({
       pilotEmail: pilot.email,
       pilotName: pilot.name,
@@ -171,7 +179,6 @@ export async function notifyPilot(
       headline,
       details,
       daySlots: await pilotDaySlots(pilot.email, slot.startsAt),
-      copyAdmin: i === 0,
     });
     allSent &&= sent;
   }
@@ -180,17 +187,6 @@ export async function notifyPilot(
 
 const pilotNames = (pilots: PilotRef[]) =>
   pilots.map((p) => p.name ?? p.email).join(", ");
-
-/**
- * Whether anyone is coming to the slot. The ASL is only told about slots
- * with bookings: an empty slot needs nothing from them.
- */
-async function slotHasBookings(slotId: string) {
-  const confirmed = await db.booking.count({
-    where: { slotId, status: "CONFIRMED" },
-  });
-  return confirmed > 0;
-}
 
 export type DutyPilotInput = { email: string; name?: string | null };
 
@@ -308,7 +304,7 @@ export async function createBooking(input: CreateBookingInput) {
     if (!isWithinBookingWindow(slot.startsAt, now)) {
       throw new BookingError(
         "CONFLICT",
-        "Det er for sent å booke dette tidspunktet.",
+        "Det er for sent å booke dette tidspunktet. Booking stenger kl. 20 dagen før.",
       );
     }
     if (input.experienceType === "AEROBATIC" && !slot.allowAerobatic) {
@@ -560,11 +556,7 @@ async function confirmAuthorizedBooking(bookingId: string) {
   }
 
   await emailBookingConfirmed(booking, tokenFor(booking));
-  await notifyPilot(
-    booking.slot,
-    `Ny booking ${formatOsloDateTime(booking.slot.startsAt)}`,
-    describeBookingForPilot(booking),
-  );
+  await emailAdminBookingEvent("BOOKED", booking);
 }
 
 /**
@@ -660,14 +652,51 @@ async function captureBooking(booking: BookingWithSlot, actor: string) {
   }
 }
 
-/** Marks a booking cancelled, returns the money and notifies the parties. */
+/**
+ * A customer's cancellation within 48 hours: there is no refund, so the
+ * reserved amount is charged before the booking is cancelled.
+ */
+async function chargeLateCancellation(booking: BookingWithSlot) {
+  const provider = getPaymentProvider();
+  try {
+    const remaining = booking.priceOre - booking.capturedOre;
+    if (remaining > 0) await provider.capture(booking.reference, remaining);
+    const snap = await provider.getPayment(booking.reference);
+    await db.booking.update({
+      where: { id: booking.id },
+      data: { ...amountsFrom(snap), paymentError: null },
+    });
+    await addEvent(
+      db,
+      booking.id,
+      "CAPTURED",
+      `Sen avbestilling: ${snap.capturedOre / 100} kr trukket i Vipps (ingen refusjon).`,
+      "kunde",
+    );
+    return true;
+  } catch (error) {
+    await addEvent(
+      db,
+      booking.id,
+      "CAPTURE_FAILED",
+      `Trekk ved sen avbestilling feilet: ${errorMessage(error)}`,
+      "kunde",
+    );
+    return false;
+  }
+}
+
+/**
+ * Marks a booking cancelled, returns the money (unless `keepPayment`, for a
+ * customer's late cancellation) and notifies the customer.
+ */
 async function cancelBookingInternal(opts: {
   bookingId: string;
   reason: CancellationReason;
   note?: string | null;
   actor: string;
   allowedStatuses: Booking["status"][];
-  notifyPilot: boolean;
+  keepPayment?: boolean;
 }) {
   const { count } = await db.booking.updateMany({
     where: { id: opts.bookingId, status: { in: opts.allowedStatuses } },
@@ -695,15 +724,12 @@ async function cancelBookingInternal(opts: {
     `${cancellationLabel(opts.reason)}${opts.note ? `: ${opts.note}` : ""}`,
     opts.actor,
   );
-  const refunded = await releaseFunds(booking, opts.actor);
-  await emailBookingCancelled(booking, opts.reason, opts.note);
-  if (opts.notifyPilot) {
-    await notifyPilot(
-      booking.slot,
-      `Booking avlyst ${formatOsloDateTime(booking.slot.startsAt)}`,
-      `${cancellationLabel(opts.reason)}:\n${describeBookingForPilot(booking)}${opts.note ? `\n  Begrunnelse: ${opts.note}` : ""}`,
-    );
-  }
+  const refunded = opts.keepPayment
+    ? false
+    : await releaseFunds(booking, opts.actor);
+  await emailBookingCancelled(booking, opts.reason, opts.note, {
+    charged: opts.keepPayment,
+  });
   return { booking, refunded };
 }
 
@@ -746,6 +772,7 @@ export async function getBookingForCustomer(token: string, email: string) {
 
 export function toCustomerView(b: BookingWithSlot, now = new Date()) {
   const active = b.status === "CONFIRMED" || b.status === "PENDING_PAYMENT";
+  const window = customerChangeWindow(b.slot.startsAt, now);
   return {
     id: b.id,
     reference: b.reference,
@@ -770,11 +797,13 @@ export function toCustomerView(b: BookingWithSlot, now = new Date()) {
       b.status === "PENDING_PAYMENT" && b.holdExpiresAt > now
         ? b.vippsRedirectUrl
         : null,
-    canEdit: active && b.slot.startsAt > now,
-    canCancel:
-      b.status === "CONFIRMED" && canCustomerCancel(b.slot.startsAt, now),
-    canReschedule:
-      b.status === "CONFIRMED" && canCustomerCancel(b.slot.startsAt, now),
+    // Changes are only possible more than 48 hours before; after that the
+    // customer may cancel without refund until the booking locks at 20:00
+    // the day before, when the ASL gets the passenger list.
+    canEdit: active && window === "free",
+    canCancel: b.status === "CONFIRMED" && window !== "locked",
+    cancelKeepsPayment: b.status === "CONFIRMED" && window === "lateCancelOnly",
+    canReschedule: b.status === "CONFIRMED" && window === "free",
     slot: {
       id: b.slot.id,
       startsAt: b.slot.startsAt,
@@ -835,13 +864,6 @@ export async function updateBookingAsCustomer(
     `Kunden oppdaterte: ${changed.join(", ")}.`,
     "kunde",
   );
-  if (updated.status === "CONFIRMED") {
-    await notifyPilot(
-      updated.slot,
-      `Booking oppdatert ${formatOsloDateTime(updated.slot.startsAt)}`,
-      describeBookingForPilot(updated),
-    );
-  }
   return updated;
 }
 
@@ -853,22 +875,31 @@ export async function cancelBookingAsCustomer(token: string, email: string) {
       reason: "CUSTOMER",
       actor: "kunde",
       allowedStatuses: ["PENDING_PAYMENT"],
-      notifyPilot: false,
     });
   }
-  if (!canCustomerCancel(booking.slot.startsAt)) {
+  const window = customerChangeWindow(booking.slot.startsAt);
+  if (booking.status !== "CONFIRMED" || window === "locked") {
     throw new BookingError(
       "PRECONDITION_FAILED",
-      "Bookingen kan bare avbestilles mer enn 24 timer før turen. Ta kontakt med klubben.",
+      "Bookingen er låst fra kl. 20 dagen før turen. Ta kontakt med klubben.",
     );
   }
-  return cancelBookingInternal({
+  const late = window === "lateCancelOnly";
+  if (late && !(await chargeLateCancellation(booking))) {
+    throw new BookingError(
+      "INTERNAL_SERVER_ERROR",
+      "Avbestillingen kunne ikke fullføres. Prøv igjen, eller ta kontakt med klubben.",
+    );
+  }
+  const result = await cancelBookingInternal({
     bookingId: booking.id,
     reason: "CUSTOMER",
     actor: "kunde",
     allowedStatuses: ["CONFIRMED"],
-    notifyPilot: true,
+    keepPayment: late,
   });
+  await emailAdminBookingEvent("CANCELLED_BY_CUSTOMER", result.booking);
+  return result;
 }
 
 export async function rescheduleAsCustomer(
@@ -883,7 +914,7 @@ export async function rescheduleAsCustomer(
   ) {
     throw new BookingError(
       "PRECONDITION_FAILED",
-      "Tidspunktet kan bare endres mer enn 24 timer før turen.",
+      `Tidspunktet kan bare endres mer enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen.`,
     );
   }
   return moveBooking(booking.id, targetSlotId, "kunde", {
@@ -1002,7 +1033,6 @@ export async function updateSlot(
   const oldEmails = new Set(oldPilots.map((p) => p.email));
   const added = newPilots.filter((p) => !oldEmails.has(p.email));
   const removed = oldPilots.filter((p) => !newEmails.has(p.email));
-  const staying = newPilots.filter((p) => oldEmails.has(p.email));
   const pilotsChanged = added.length > 0 || removed.length > 0;
 
   const updated = await db.bookingSlot.update({
@@ -1033,36 +1063,6 @@ export async function updateSlot(
     },
   });
 
-  // Changes to an empty slot are of no concern to the ASL.
-  if (!(await slotHasBookings(slotId))) return updated;
-
-  const onDuty = `Vakthavende ASL: ${pilotNames(newPilots)}`;
-  if (added.length) {
-    await notifyPilot(
-      updated,
-      `Du er satt som vakthavende ASL ${formatOsloDateTime(updated.startsAt)}`,
-      onDuty,
-      added,
-    );
-  }
-  if (removed.length) {
-    await notifyPilot(
-      slot,
-      `Du er ikke lenger vakthavende ASL ${formatOsloDateTime(slot.startsAt)}`,
-      onDuty,
-      removed,
-    );
-  }
-  if (staying.length && (startsAt || pilotsChanged)) {
-    await notifyPilot(
-      updated,
-      startsAt
-        ? `Slot flyttet fra ${formatOsloDateTime(slot.startsAt)} til ${formatOsloDateTime(updated.startsAt)}`
-        : `Endring i vakthavende ASL ${formatOsloDateTime(updated.startsAt)}`,
-      onDuty,
-      staying,
-    );
-  }
   return updated;
 }
 
@@ -1163,26 +1163,12 @@ export async function cancelSlot(
         note,
         actor,
         allowedStatuses: ["PENDING_PAYMENT", "CONFIRMED"],
-        notifyPilot: false,
       });
       if (result) results.push({ status: b.status, refunded: result.refunded });
     } catch (error) {
       console.error(`[booking] could not cancel ${b.id}`, error);
       results.push({ status: b.status, refunded: false });
     }
-  }
-  const cancelledConfirmed = results.filter(
-    (r) => r.status === "CONFIRMED",
-  ).length;
-  if (cancelledConfirmed > 0) {
-    const slot = await db.bookingSlot.findUniqueOrThrow({
-      where: { id: slotId },
-    });
-    await notifyPilot(
-      slot,
-      `Slot ${formatOsloDateTime(slot.startsAt)} er avlyst (${cancellationLabel(reason).toLowerCase()})`,
-      `${cancelledConfirmed} booking(er) er refundert og kundene er varslet.\nBegrunnelse: ${note}`,
-    );
   }
   return {
     cancelled: results.length,
@@ -1214,7 +1200,6 @@ export async function completeSlot(slotId: string, actor: string) {
         note: "Betaling ble ikke fullført før turen.",
         actor,
         allowedStatuses: ["PENDING_PAYMENT"],
-        notifyPilot: false,
       });
     } catch (error) {
       console.error(`[booking] could not cancel pending ${b.id}`, error);
@@ -1292,7 +1277,6 @@ export async function adminCancelBooking(
     note: requireClubNote(clubNote),
     actor,
     allowedStatuses: ["PENDING_PAYMENT", "CONFIRMED", "PAYMENT_FAILED"],
-    notifyPilot: true,
   });
 }
 
@@ -1307,7 +1291,6 @@ export async function adminRefundCompleted(
     note: requireClubNote(clubNote),
     actor,
     allowedStatuses: ["COMPLETED"],
-    notifyPilot: false,
   });
 }
 
@@ -1409,16 +1392,6 @@ export async function moveBooking(
   });
 
   await emailBookingMoved(booking, tokenFor(booking), fromSlot.startsAt);
-  await notifyPilot(
-    fromSlot,
-    `Booking flyttet bort fra ${formatOsloDateTime(fromSlot.startsAt)}`,
-    `Ny tid: ${formatOsloDateTime(booking.slot.startsAt)}\n${describeBookingForPilot(booking)}`,
-  );
-  await notifyPilot(
-    booking.slot,
-    `Booking flyttet til ${formatOsloDateTime(booking.slot.startsAt)}`,
-    describeBookingForPilot(booking),
-  );
   return booking;
 }
 
@@ -1458,17 +1431,6 @@ export async function adminUpdateBooking(
     "Opplysninger oppdatert av administrator.",
     actor,
   );
-  if (
-    updated.status === "CONFIRMED" &&
-    updated.slot.status === "OPEN" &&
-    updated.slot.startsAt > new Date()
-  ) {
-    await notifyPilot(
-      updated.slot,
-      `Opplysninger endret for ${updated.passengerName}`,
-      describeBookingForPilot(updated),
-    );
-  }
   return updated;
 }
 
@@ -1566,17 +1528,24 @@ export async function runBookingJobs(now = new Date()) {
     }
   }
 
-  const slots = await db.bookingSlot.findMany({
-    where: {
-      status: "OPEN",
-      pilotReminderSentAt: null,
-      startsAt: window,
-      // No reminder for empty slots; the ASL only needs to know who comes.
-      bookings: { some: { status: "CONFIRMED" } },
-    },
-    include: { pilots: true },
-  });
-  // Each ASL gets one reminder with the whole day, even with several slots.
+  // The ASL gets tomorrow's passenger list once booking for tomorrow has
+  // closed (20:00), so the list is final. Earlier runs leave it for later.
+  const bookingClosedForTomorrow =
+    now >=
+    osloToUtc(shiftDateKey(tomorrowKey, -1), BOOKING_CLOSES_DAY_BEFORE_AT);
+  const slots = !bookingClosedForTomorrow
+    ? []
+    : await db.bookingSlot.findMany({
+        where: {
+          status: "OPEN",
+          pilotReminderSentAt: null,
+          startsAt: window,
+          // No reminder for empty slots; the ASL only needs to know who comes.
+          bookings: { some: { status: "CONFIRMED" } },
+        },
+        include: { pilots: true },
+      });
+  // Each ASL gets one list with the whole day, even with several slots.
   const sentPilots = new Set<string>();
   for (const slot of slots) {
     if (osloDateKey(slot.startsAt) !== tomorrowKey) continue;
@@ -1586,7 +1555,7 @@ export async function runBookingJobs(now = new Date()) {
       if (
         await notifyPilot(
           slot,
-          "Påminnelse: du er vakthavende ASL i morgen",
+          "Passasjerer i morgen – du er vakthavende ASL",
           undefined,
           [pilot],
         )

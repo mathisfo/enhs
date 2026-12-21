@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/app/_components/site-header";
 import {
-  BOOKING_CUTOFF_HOURS,
+  BOOKING_CLOSES_TEXT,
   CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
   formatNok,
@@ -79,7 +79,7 @@ export default function BookingPage() {
             <p className="mt-2">
               Vi flyr bare når forholdene er trygge. Avlyser vi på grunn av vær,
               får du hele beløpet tilbake og kan booke et nytt tidspunkt.
-              Booking stenger {BOOKING_CUTOFF_HOURS} timer før avgang.
+              {BOOKING_CLOSES_TEXT}
             </p>
           </div>
           <div>

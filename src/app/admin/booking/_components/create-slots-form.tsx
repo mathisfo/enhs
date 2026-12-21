@@ -49,7 +49,7 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
   const createSlots = api.bookingAdmin.createSlots.useMutation({
     onSuccess: async (created) => {
       ok(
-        `${created.length} slot${created.length === 1 ? "" : "s"} frigitt ${formatOsloDate(osloToUtc(date, "12:00"))}. Vakthavende ASL er varslet på e-post.`,
+        `${created.length} slot${created.length === 1 ? "" : "s"} frigitt ${formatOsloDate(osloToUtc(date, "12:00"))}.`,
       );
       setTimes([]);
       await invalidate();
@@ -79,8 +79,8 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
     <section className={`${cardClass} p-4 sm:p-6`}>
       <h2 className="text-xl font-semibold">Frigi nye slots</h2>
       <p className="mt-1 text-sm text-[#4f5a54]">
-        Velg dato og klokkeslett. Vakthavende ASL får e-post først når noen
-        booker, med hvem som kommer når den dagen.
+        Velg dato og klokkeslett. Vakthavende ASL får listen over passasjerer på
+        e-post kvelden før, når bookingen har stengt kl. 20.
       </p>
 
       <form

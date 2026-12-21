@@ -66,7 +66,7 @@ Administrer bookingen din (endre opplysninger, legg til kommentar eller avbestil
 ${manageUrl(token)}
 Du må oppgi e-postadressen ${b.email} for å åpne bookingen.
 
-Avbestilling er mulig frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen.${CLUB_SIGNATURE}`,
+Du kan endre, flytte eller avbestille turen frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Senere kan du bare avbestille, uten refusjon, frem til kl. 20 dagen før.${CLUB_SIGNATURE}`,
   });
 }
 
@@ -74,6 +74,7 @@ export async function emailBookingCancelled(
   b: BookingWithSlot,
   reason: CancellationReason,
   note?: string | null,
+  opts: { charged?: boolean } = {},
 ) {
   const weather = reason === "WEATHER";
   return sendEmail({
@@ -98,7 +99,11 @@ ${
 ${note ? `\n${reason === "WEATHER" || reason === "ADMIN" ? "Begrunnelse fra klubben" : "Melding fra klubben"}: ${note}\n` : ""}
 ${bookingSummary(b)}
 
-Hele beløpet blir frigitt/refundert i Vipps. Det kan ta noen virkedager før pengene er tilbake på kontoen din.
+${
+  opts.charged
+    ? `Du avbestilte senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Etter vilkårene gis det da ikke refusjon, og beløpet på ${formatNok(b.priceOre)} er trukket i Vipps.`
+    : "Hele beløpet blir frigitt/refundert i Vipps. Det kan ta noen virkedager før pengene er tilbake på kontoen din."
+}
 ${weather || reason === "ADMIN" ? `\nDu er hjertelig velkommen til å booke et nytt tidspunkt: ${absoluteUrl("/booking")}` : ""}${CLUB_SIGNATURE}`,
   });
 }
@@ -207,14 +212,27 @@ export function pilotOverviewText(slots: PilotDaySlot[]): string {
     .join("\n\n");
 }
 
-function adminCopy(): string[] {
-  return env.BOOKING_ADMIN_EMAIL ? [env.BOOKING_ADMIN_EMAIL] : [];
+/**
+ * Who an e-mail to ASLs and admins really goes to. Outside production,
+ * EMAIL_STAFF_REDIRECT sends it all to the developer instead, with a note
+ * naming the intended recipients; in production it always goes to them.
+ */
+export function staffDelivery(
+  intended: string[],
+  redirect = env.NODE_ENV === "production"
+    ? undefined
+    : env.EMAIL_STAFF_REDIRECT,
+): { to: string[]; note: string } {
+  if (!redirect) return { to: intended, note: "" };
+  return {
+    to: [redirect],
+    note: `[Lokal test: ville gått til ${intended.join(", ")}]\n\n`,
+  };
 }
 
 /**
  * Notifies a duty pilot (ASL) about a booking change, always including who
- * comes when that day (booked slots only) so a single e-mail is enough. With several
- * ASLs on a slot only one of the e-mails should copy the admin (`copyAdmin`).
+ * comes when that day (booked slots only) so a single e-mail is enough.
  */
 export async function emailPilotUpdate(opts: {
   pilotEmail: string;
@@ -223,12 +241,12 @@ export async function emailPilotUpdate(opts: {
   headline: string;
   details?: string;
   daySlots: PilotDaySlot[];
-  copyAdmin?: boolean;
 }) {
+  const delivery = staffDelivery([opts.pilotEmail]);
   return sendEmail({
-    to: [opts.pilotEmail, ...(opts.copyAdmin === false ? [] : adminCopy())],
+    to: delivery.to,
     subject: `[Opplevelsestur] ${opts.headline} – ${formatOsloDate(opts.date)}`,
-    text: `Hei${opts.pilotName ? ` ${opts.pilotName}` : ""}!
+    text: `${delivery.note}Hei${opts.pilotName ? ` ${opts.pilotName}` : ""}!
 
 ${opts.headline}.
 ${opts.details ? `\n${opts.details}\n` : ""}
@@ -242,8 +260,36 @@ Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
   });
 }
 
-export function describeBookingForPilot(b: Booking): string {
-  return pilotLine(b);
+/**
+ * Tells the booking admins (BOOKING_ADMIN_EMAIL) about a new booking or a
+ * customer's own cancellation. Without an admin address nothing is sent.
+ */
+export async function emailAdminBookingEvent(
+  event: "BOOKED" | "CANCELLED_BY_CUSTOMER",
+  b: BookingWithSlot,
+) {
+  if (!env.BOOKING_ADMIN_EMAIL) return true;
+  const delivery = staffDelivery([env.BOOKING_ADMIN_EMAIL]);
+  const what = event === "BOOKED" ? "Ny booking" : "Avbestilt av kunde";
+  const when = formatOsloDateTime(b.slot.startsAt);
+  return sendEmail({
+    to: delivery.to,
+    subject: `[Opplevelsestur] ${what}: ${when} – ${b.passengerName}`,
+    text: `${delivery.note}${what} ${when}.
+
+${pilotLine(b)}
+  Referanse: ${b.reference}
+${
+  event === "CANCELLED_BY_CUSTOMER"
+    ? b.capturedOre > b.refundedOre
+      ? `\nKunden avbestilte senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Ingen refusjon: ${formatNok(b.capturedOre - b.refundedOre)} er trukket i Vipps.\n`
+      : "\nKunden har avbestilt selv, og reservasjonen i Vipps frigis.\n"
+    : ""
+}
+Se bookingen i administrasjonen: ${absoluteUrl("/admin/booking")}
+
+Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
+  });
 }
 
 export function cancellationLabel(reason: CancellationReason): string {
