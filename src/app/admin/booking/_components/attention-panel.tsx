@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
+
 import { formatNok } from "@/lib/booking/config";
 import { formatOsloDateTime } from "@/lib/booking/oslo-time";
 import { api } from "@/trpc/react";
 import {
   type AdminBookingWithSlot,
   BookingStatusBadge,
+  inputClass,
+  labelClass,
   Notice,
   secondaryButton,
   useInvalidateBookingAdmin,
@@ -77,6 +81,8 @@ function AttentionRow({
 }) {
   const invalidate = useInvalidateBookingAdmin();
   const { ok, fail, clear } = feedback;
+  const [ending, setEnding] = useState(false);
+  const [endNote, setEndNote] = useState("");
   const onSuccess = async (text: string) => {
     ok(`${booking.passengerName}: ${text}`);
     await invalidate();
@@ -168,16 +174,8 @@ function AttentionRow({
               type="button"
               className={secondaryButton}
               disabled={busy}
-              onClick={() => {
-                if (
-                  confirm(
-                    "Avslutte bookingen? Eventuell reservasjon i Vipps frigis, og kunden får e-post om at bookingen er avlyst.",
-                  )
-                ) {
-                  clear();
-                  cancelBooking.mutate({ id: booking.id, reason: "ADMIN" });
-                }
-              }}
+              aria-expanded={ending}
+              onClick={() => setEnding((open) => !open)}
             >
               {cancelBooking.isPending ? "Avslutter …" : "Avslutt booking"}
             </button>
@@ -212,6 +210,59 @@ function AttentionRow({
           </button>
         </div>
       </div>
+
+      {ending && booking.status === "PAYMENT_FAILED" && (
+        <form
+          className="mt-3 flex flex-col gap-3 rounded-md border border-[#c55f3b]/30 bg-[#c55f3b]/5 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!endNote.trim()) return;
+            if (
+              confirm(
+                "Avslutte bookingen? Eventuell reservasjon i Vipps frigis, og kunden får e-post om at bookingen er avlyst.",
+              )
+            ) {
+              clear();
+              cancelBooking.mutate(
+                { id: booking.id, reason: "ADMIN", note: endNote.trim() },
+                { onSuccess: () => setEnding(false) },
+              );
+            }
+          }}
+        >
+          <label className={labelClass}>
+            Begrunnelse til kunden
+            <textarea
+              rows={2}
+              required
+              maxLength={1000}
+              value={endNote}
+              onChange={(e) => setEndNote(e.target.value)}
+              className={inputClass}
+            />
+            <span className="text-xs font-normal text-[#4f5a54]">
+              Vises på kundens bookingside, i e-posten til kunden og her i
+              admin.
+            </span>
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-full bg-[#c55f3b] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#a94e2f] disabled:opacity-60"
+            >
+              {cancelBooking.isPending ? "Avslutter …" : "Avslutt booking"}
+            </button>
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={() => setEnding(false)}
+            >
+              Avbryt
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

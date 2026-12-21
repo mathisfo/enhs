@@ -10,7 +10,7 @@ import {
 import { formatOsloDate, formatOsloTime } from "@/lib/booking/oslo-time";
 import { api } from "@/trpc/react";
 import { BookingActions } from "./booking-actions";
-import { ContactInfo, PaymentSummary } from "./booking-item";
+import { CancellationInfo, ContactInfo, PaymentSummary } from "./booking-item";
 import {
   type BookingStatus,
   BookingStatusBadge,
@@ -185,6 +185,10 @@ export function BookingsTable() {
                       </td>
                       <td className="px-3 py-2.5">
                         <BookingStatusBadge booking={b} />
+                        <CancellationInfo
+                          booking={b}
+                          className="mt-1 max-w-56 text-xs"
+                        />
                         {b.paymentError && (
                           <span className="mt-1 block text-xs font-semibold text-[#9c3f1f]">
                             {b.paymentError}

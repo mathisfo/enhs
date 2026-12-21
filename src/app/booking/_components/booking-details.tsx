@@ -355,6 +355,12 @@ function StatusSection({
         )}
         {booking.cancellationNote && (
           <p className="mt-3 leading-7 whitespace-pre-line text-[#4f5a54]">
+            {booking.cancellationReason === "WEATHER" ||
+            booking.cancellationReason === "ADMIN" ? (
+              <span className="font-semibold text-[#19201d]">
+                Begrunnelse fra klubben:{" "}
+              </span>
+            ) : null}
             {booking.cancellationNote}
           </p>
         )}

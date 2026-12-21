@@ -60,6 +60,21 @@ export class BookingError extends Error {
   }
 }
 
+/**
+ * The reason the club gives when it cancels. It is shown to the customer on
+ * the manage page, in admin and in the cancellation e-mail, so it is required.
+ */
+function requireClubNote(note: string): string {
+  const trimmed = note.trim();
+  if (!trimmed) {
+    throw new BookingError(
+      "BAD_REQUEST",
+      "Skriv en begrunnelse for avlysningen.",
+    );
+  }
+  return trimmed;
+}
+
 type Tx = Prisma.TransactionClient;
 type BookingWithSlot = Booking & { slot: BookingSlot };
 
@@ -675,7 +690,7 @@ async function cancelBookingInternal(opts: {
     await notifyPilot(
       booking.slot,
       `Booking avlyst ${formatOsloDateTime(booking.slot.startsAt)}`,
-      `${cancellationLabel(opts.reason)}:\n${describeBookingForPilot(booking)}`,
+      `${cancellationLabel(opts.reason)}:\n${describeBookingForPilot(booking)}${opts.note ? `\n  Begrunnelse: ${opts.note}` : ""}`,
     );
   }
   return { booking, refunded };
@@ -1095,15 +1110,16 @@ export async function deleteSlot(slotId: string) {
 export async function cancelSlot(
   slotId: string,
   reason: "WEATHER" | "ADMIN",
-  note: string | null | undefined,
+  clubNote: string,
   actor: string,
 ) {
+  const note = requireClubNote(clubNote);
   const { count } = await db.bookingSlot.updateMany({
     where: { id: slotId, status: "OPEN" },
     data: {
       status: "CANCELLED",
       cancelledAt: new Date(),
-      cancelReason: note?.trim() ? note.trim() : cancellationLabel(reason),
+      cancelReason: note,
     },
   });
   if (!count)
@@ -1140,7 +1156,7 @@ export async function cancelSlot(
   await notifyPilot(
     slot,
     `Slot ${formatOsloDateTime(slot.startsAt)} er avlyst (${cancellationLabel(reason).toLowerCase()})`,
-    `${results.filter((r) => r.status === "CONFIRMED").length} booking(er) er refundert og kundene er varslet.${note ? `\nMelding: ${note}` : ""}`,
+    `${results.filter((r) => r.status === "CONFIRMED").length} booking(er) er refundert og kundene er varslet.\nBegrunnelse: ${note}`,
   );
   return {
     cancelled: results.length,
@@ -1223,13 +1239,13 @@ export async function sendPilotOverview(slotId: string) {
 export async function adminCancelBooking(
   bookingId: string,
   reason: "WEATHER" | "ADMIN",
-  note: string | null | undefined,
+  clubNote: string,
   actor: string,
 ) {
   return cancelBookingInternal({
     bookingId,
     reason,
-    note,
+    note: requireClubNote(clubNote),
     actor,
     allowedStatuses: ["PENDING_PAYMENT", "CONFIRMED", "PAYMENT_FAILED"],
     notifyPilot: true,
@@ -1238,13 +1254,13 @@ export async function adminCancelBooking(
 
 export async function adminRefundCompleted(
   bookingId: string,
-  note: string | null | undefined,
+  clubNote: string,
   actor: string,
 ) {
   return cancelBookingInternal({
     bookingId,
     reason: "ADMIN",
-    note,
+    note: requireClubNote(clubNote),
     actor,
     allowedStatuses: ["COMPLETED"],
     notifyPilot: false,

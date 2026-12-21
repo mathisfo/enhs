@@ -47,6 +47,12 @@ const slotFields = z.object({
 });
 
 const reasonSchema = z.enum(["WEATHER", "ADMIN"]);
+/** Why the club cancels; shown to the customer, in admin and in the e-mail. */
+const clubNoteSchema = z
+  .string()
+  .trim()
+  .min(1, "Skriv en begrunnelse for avlysningen.")
+  .max(1000);
 const BOOKING_STATUSES = [
   "PENDING_PAYMENT",
   "CONFIRMED",
@@ -109,7 +115,7 @@ export const bookingAdminRouter = createTRPCRouter({
       z.object({
         id: z.string(),
         reason: reasonSchema,
-        note: z.string().trim().max(1000).nullish(),
+        note: clubNoteSchema,
       }),
     )
     .mutation(({ ctx, input }) =>
@@ -243,7 +249,7 @@ export const bookingAdminRouter = createTRPCRouter({
       z.object({
         id: z.string(),
         reason: reasonSchema,
-        note: z.string().trim().max(1000).nullish(),
+        note: clubNoteSchema,
       }),
     )
     .mutation(({ ctx, input }) =>
@@ -267,9 +273,7 @@ export const bookingAdminRouter = createTRPCRouter({
     ),
 
   refundCompletedBooking: adminProcedure
-    .input(
-      z.object({ id: z.string(), note: z.string().trim().max(1000).nullish() }),
-    )
+    .input(z.object({ id: z.string(), note: clubNoteSchema }))
     .mutation(({ ctx, input }) =>
       withBookingErrors(async () => {
         const { refunded } = await adminRefundCompleted(
