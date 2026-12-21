@@ -80,8 +80,8 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
     <section className={`${cardClass} p-4 sm:p-6`}>
       <h2 className="text-xl font-semibold">Frigi nye slots</h2>
       <p className="mt-1 text-sm text-[#4f5a54]">
-        Velg dato og klokkeslett. Vakthavende ASL får en e-post med oversikt
-        over dagen når slots frigis, og ved alle senere endringer og bookinger.
+        Velg dato og klokkeslett. Vakthavende ASL får e-post først når noen
+        booker, med hvem som kommer når den dagen.
       </p>
 
       <form

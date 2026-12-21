@@ -50,9 +50,9 @@ export function PilotFields({
       <legend className="mb-2 text-sm font-semibold">
         Vakthavende ASL
         <span className="block text-xs font-normal text-[#6f7d72]">
-          Velg én eller flere ansvarlige seilflygere. Alle valgte får e-post med
-          oversikt over dagens slots og bookinger, og varsles ved alle
-          endringer.
+          Velg én eller flere ansvarlige seilflygere. Alle valgte får e-post når
+          noen booker, endrer, flytter eller avlyser, med hvem som kommer når
+          den dagen.
         </span>
       </legend>
 

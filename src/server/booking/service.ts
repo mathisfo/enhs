@@ -181,6 +181,17 @@ export async function notifyPilot(
 const pilotNames = (pilots: PilotRef[]) =>
   pilots.map((p) => p.name ?? p.email).join(", ");
 
+/**
+ * Whether anyone is coming to the slot. The ASL is only told about slots
+ * with bookings: an empty slot needs nothing from them.
+ */
+async function slotHasBookings(slotId: string) {
+  const confirmed = await db.booking.count({
+    where: { slotId, status: "CONFIRMED" },
+  });
+  return confirmed > 0;
+}
+
 export type DutyPilotInput = { email: string; name?: string | null };
 
 /**
@@ -945,12 +956,7 @@ export async function createSlots(
       }),
     ),
   );
-  const first = created[0]!;
-  await notifyPilot(
-    first,
-    `Du er satt opp som vakthavende ASL for ${created.length} nye slot${created.length === 1 ? "" : "s"}`,
-    `Nye tidspunkter: ${times.join(", ")}\nVakthavende ASL: ${pilotNames(pilots)}`,
-  );
+  // No e-mail to the ASL yet: they hear about a slot once someone books it.
   return created;
 }
 
@@ -1037,6 +1043,9 @@ export async function updateSlot(
     },
   });
 
+  // Changes to an empty slot are of no concern to the ASL.
+  if (!(await slotHasBookings(slotId))) return updated;
+
   const onDuty = `Vakthavende ASL: ${pilotNames(newPilots)}`;
   if (added.length) {
     await notifyPilot(
@@ -1095,15 +1104,7 @@ export async function deleteSlot(slotId: string) {
     });
     await tx.bookingSlot.delete({ where: { id: slotId } });
   });
-  if (slot.status === "OPEN" && slot.startsAt > new Date()) {
-    // The pilots were cascade-deleted with the slot, so pass them explicitly.
-    await notifyPilot(
-      slot,
-      `Slot ${formatOsloDateTime(slot.startsAt)} er fjernet`,
-      undefined,
-      slot.pilots,
-    );
-  }
+  // Only slots without bookings can be deleted, so the ASL is not told.
 }
 
 /** Weather (or other) cancellation of a whole slot: refunds every booking. */
@@ -1150,14 +1151,19 @@ export async function cancelSlot(
       results.push({ status: b.status, refunded: false });
     }
   }
-  const slot = await db.bookingSlot.findUniqueOrThrow({
-    where: { id: slotId },
-  });
-  await notifyPilot(
-    slot,
-    `Slot ${formatOsloDateTime(slot.startsAt)} er avlyst (${cancellationLabel(reason).toLowerCase()})`,
-    `${results.filter((r) => r.status === "CONFIRMED").length} booking(er) er refundert og kundene er varslet.\nBegrunnelse: ${note}`,
-  );
+  const cancelledConfirmed = results.filter(
+    (r) => r.status === "CONFIRMED",
+  ).length;
+  if (cancelledConfirmed > 0) {
+    const slot = await db.bookingSlot.findUniqueOrThrow({
+      where: { id: slotId },
+    });
+    await notifyPilot(
+      slot,
+      `Slot ${formatOsloDateTime(slot.startsAt)} er avlyst (${cancellationLabel(reason).toLowerCase()})`,
+      `${cancelledConfirmed} booking(er) er refundert og kundene er varslet.\nBegrunnelse: ${note}`,
+    );
+  }
   return {
     cancelled: results.length,
     refundFailures: results.filter((r) => !r.refunded).length,
@@ -1224,6 +1230,12 @@ export async function reopenSlot(slotId: string) {
 export async function sendPilotOverview(slotId: string) {
   const slot = await db.bookingSlot.findUnique({ where: { id: slotId } });
   if (!slot) throw new BookingError("NOT_FOUND", "Fant ikke slot.");
+  if (!(await slotHasBookings(slotId))) {
+    throw new BookingError(
+      "PRECONDITION_FAILED",
+      "Ingen bookinger på dette slot-et ennå. ASL får e-post når noen booker.",
+    );
+  }
   const ok = await notifyPilot(slot, "Oversikt over opplevelsesturer");
   if (!ok)
     throw new BookingError(
@@ -1523,7 +1535,13 @@ export async function runBookingJobs(now = new Date()) {
   }
 
   const slots = await db.bookingSlot.findMany({
-    where: { status: "OPEN", pilotReminderSentAt: null, startsAt: window },
+    where: {
+      status: "OPEN",
+      pilotReminderSentAt: null,
+      startsAt: window,
+      // No reminder for empty slots; the ASL only needs to know who comes.
+      bookings: { some: { status: "CONFIRMED" } },
+    },
     include: { pilots: true },
   });
   // Each ASL gets one reminder with the whole day, even with several slots.
