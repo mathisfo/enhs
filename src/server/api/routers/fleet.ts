@@ -1,10 +1,13 @@
 import { TRPCError } from "@trpc/server";
+import { unstable_cache } from "next/cache";
 import { z } from "zod";
 
-import { env } from "@/env";
 import { createTRPCRouter, publicProcedure } from "@/server/api/trpc";
-
-const MYWEBLOG_STATUS_URL = "https://api.myweblog.se/main/v4/objects/status/";
+import {
+  getAllMyWebLogListItems,
+  getMyWebLogItem,
+  isMyWebLogConfigured,
+} from "@/server/myweblog/client";
 
 /** MyWebLog registration for Hokksund flyplass (the airfield object). */
 const AIRFIELD_REGISTRATION = "ENHS";
@@ -12,16 +15,28 @@ const AIRFIELD_REGISTRATION = "ENHS";
 /** Registrations to hide from the fleet (e.g. aircraft no longer in the club). */
 const EXCLUDED_REGISTRATIONS = new Set(["LN-GUD"]);
 
-const responseSchema = z.object({
-  objects_status: z.array(
-    z.object({
-      id: z.number(),
-      registration: z.string(),
-      category_id: z.number(),
-      status_id: z.number(),
-    }),
-  ),
+/** Aircraft status is shown live, but MyWebLog is asked at most every 5 min. */
+const OBJECT_STATUS_CACHE_SECONDS = 300;
+
+const organizationSchema = z.object({ id: z.number() });
+
+const objectWithStatusSchema = z.object({
+  id: z.number(),
+  registration: z.string().nullable(),
+  organization: z.object({ id: z.number() }),
+  status: z
+    .object({
+      // 0 = OK, 1 = yellow, 2 = red, null when the website has no status.
+      total_id: z.number().nullable(),
+    })
+    .nullable(),
 });
+
+type ObjectStatusSummary = {
+  id: number;
+  registration: string;
+  statusId: number;
+};
 
 export type AircraftStatus = "ok" | "anmerkning" | "grounded";
 export type FleetSectionKey = "seilfly" | "motorfly" | "sportsfly";
@@ -33,33 +48,68 @@ export type Aircraft = {
   status: AircraftStatus;
 };
 
-/** Fetch and validate the raw objects status list from MyWebLog. */
-async function fetchObjectsStatus() {
-  const apiKey = env.MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY;
-  if (!apiKey) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY er ikke satt.",
-    });
-  }
+/**
+ * The club's own active objects with their status, from
+ * GET /objects?include=status (v4: objects/status/). v5 also lists objects
+ * other organizations share with the club, so those are left out. Objects
+ * the website has no status for (v4 did not list them) are left out too.
+ */
+async function fetchClubObjectStatuses(): Promise<ObjectStatusSummary[]> {
+  const clubOrganization = organizationSchema.parse(
+    await getMyWebLogItem("/organization"),
+  );
+  const objects = z.array(objectWithStatusSchema).parse(
+    await getAllMyWebLogListItems("/objects", {
+      active: true,
+      organization_id: clubOrganization.id,
+      include: "status",
+    }),
+  );
 
-  const res = await fetch(MYWEBLOG_STATUS_URL, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-    // Cache the upstream response for 5 minutes so we don't hammer MyWebLog.
-    next: { revalidate: 300 },
-  });
-
-  if (!res.ok) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: `MyWebLog svarte med status ${res.status}.`,
-    });
-  }
-
-  return responseSchema.parse(await res.json()).objects_status;
+  return objects.flatMap((object) =>
+    object.organization.id === clubOrganization.id &&
+    object.registration &&
+    object.status?.total_id != null
+      ? [
+          {
+            id: object.id,
+            registration: object.registration,
+            statusId: object.status.total_id,
+          },
+        ]
+      : [],
+  );
 }
 
-/** status_id → aircraft status badge (0 = OK, 1 = Anmerkning, 2 = Grounded). */
+const getCachedClubObjectStatuses = unstable_cache(
+  fetchClubObjectStatuses,
+  ["myweblog-v5-club-object-statuses"],
+  { revalidate: OBJECT_STATUS_CACHE_SECONDS },
+);
+
+/** Fetch the object status list, as a tRPC error if MyWebLog is unavailable. */
+async function fetchObjectsStatus(): Promise<ObjectStatusSummary[]> {
+  if (!isMyWebLogConfigured()) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message:
+        "MyWebLog er ikke konfigurert (MY_WEBLOG_CLIENT_ID og MY_WEBLOG_CLIENT_SECRET).",
+    });
+  }
+
+  try {
+    return await getCachedClubObjectStatuses();
+  } catch (error) {
+    console.error("[myweblog] could not fetch object statuses", error);
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : String(error),
+      cause: error,
+    });
+  }
+}
+
+/** status.total_id → aircraft status badge (0 = OK, 1 = Anmerkning, 2 = Grounded). */
 function toStatus(statusId: number): AircraftStatus {
   switch (statusId) {
     case 1:
@@ -71,7 +121,7 @@ function toStatus(statusId: number): AircraftStatus {
   }
 }
 
-/** status_id → airfield status (0 = Åpen, 1 = Åpen med restriksjoner, 2 = Stengt). */
+/** status.total_id → airfield status (0 = Åpen, 1 = Åpen med restriksjoner, 2 = Stengt). */
 function toAirfieldStatus(statusId: number): AirfieldStatus {
   switch (statusId) {
     case 1:
@@ -110,7 +160,7 @@ export const fleetRouter = createTRPCRouter({
       sections[toSection(object.registration)].push({
         id: object.id,
         registration: object.registration,
-        status: toStatus(object.status_id),
+        status: toStatus(object.statusId),
       });
     }
 
@@ -147,6 +197,6 @@ export const fleetRouter = createTRPCRouter({
       });
     }
 
-    return { status: toAirfieldStatus(airfield.status_id) };
+    return { status: toAirfieldStatus(airfield.statusId) };
   }),
 });

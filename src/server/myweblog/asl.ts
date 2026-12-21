@@ -1,15 +1,20 @@
 import { env } from "@/env";
+import {
+  getAllMyWebLogListItems,
+  isMyWebLogConfigured,
+} from "@/server/myweblog/client";
 
 /**
  * Duty pilots for experience flights must be ASL ("ansvarlig seilflyger"). The
- * club keeps them as a user group in MyWebLog, so the list is read from the
- * MyWebLog users API instead of being maintained in two places.
+ * club keeps them as a user group in MyWebLog, so the list is read from
+ * GET /users in the MyWebLog API v5 instead of being maintained in two places.
+ * The API key needs read access to the "Users" module.
  */
-const MYWEBLOG_USERS_URL = "https://api.myweblog.se/main/v4/users/";
-const PAGE_SIZE = 500;
-const MAX_PAGES = 10;
 const CACHE_MS = 10 * 60 * 1000;
 export const DEFAULT_ASL_GROUP = "ASL";
+
+/** The blocks of a v5 user that the ASL list needs (no sensitive data). */
+const ASL_USER_BLOCKS = ["user_groups", "email", "phone"].join(",");
 
 export type AslPilot = {
   myweblogUserId: string | null;
@@ -25,21 +30,21 @@ export type AslPilotsResult =
 
 type Json = Record<string, unknown>;
 
-const isObject = (v: unknown): v is Json =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-function text(obj: Json, ...keys: string[]): string | null {
-  for (const key of keys) {
-    const v = obj[key];
-    if (typeof v === "string" && v.trim()) return v.trim();
-    if (typeof v === "number") return String(v);
-  }
+function text(obj: Json, key: string): string | null {
+  const value = obj[key];
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number") return String(value);
   return null;
 }
 
-function groupsOf(user: Json): Json[] {
-  const raw = user.user_groups ?? user.groups;
-  return Array.isArray(raw) ? raw.filter(isObject) : [];
+/** v5 block user_groups: a list of { id, name }. */
+function userGroupsOf(user: Json): Json[] {
+  return Array.isArray(user.user_groups)
+    ? user.user_groups.filter(isObject)
+    : [];
 }
 
 /**
@@ -47,91 +52,75 @@ function groupsOf(user: Json): Json[] {
  * anything else is compared (case-insensitively) with the group name. The
  * default also accepts the spelled-out name "Ansvarlig seilflyger".
  */
-export function isAslGroup(group: Json, wanted: string): boolean {
-  const target = wanted.trim().toLowerCase();
-  if (/^\d+$/.test(target)) return text(group, "id", "group_id") === target;
-  const names = ["name", "group_name", "title", "description"]
-    .map((k) => text(group, k)?.toLowerCase())
-    .filter((n): n is string => Boolean(n));
-  if (names.includes(target)) return true;
+export function isAslGroup(userGroup: Json, wantedGroup: string): boolean {
+  const target = wantedGroup.trim().toLowerCase();
+  if (/^\d+$/.test(target)) return text(userGroup, "id") === target;
+  const groupName = text(userGroup, "name")?.toLowerCase();
+  if (!groupName) return false;
+  if (groupName === target) return true;
   return (
     target === DEFAULT_ASL_GROUP.toLowerCase() &&
-    names.some((n) => n.includes("ansvarlig seilflyger"))
+    groupName.includes("ansvarlig seilflyger")
   );
 }
 
+/** v5 field name, or first and last name when name is empty. */
 function nameOf(user: Json): string | null {
-  const full = [
-    text(user, "first_name", "firstname", "fornamn"),
-    text(user, "last_name", "lastname", "efternamn"),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return full || text(user, "full_name", "fullname", "name");
+  return (
+    text(user, "name") ??
+    ([text(user, "first_name"), text(user, "last_name")]
+      .filter(Boolean)
+      .join(" ") ||
+      null)
+  );
 }
 
-/** Picks the ASL members out of a raw MyWebLog users list. */
+/**
+ * v5 block email: a list of { address, invalid }, the primary address first.
+ * Addresses MyWebLog has seen bounce are skipped.
+ */
+function emailOf(user: Json): string | null {
+  const emailAddresses = Array.isArray(user.email)
+    ? user.email.filter(isObject)
+    : [];
+  for (const emailAddress of emailAddresses) {
+    if (emailAddress.invalid === true) continue;
+    const address = text(emailAddress, "address")?.toLowerCase();
+    if (address?.includes("@")) return address;
+  }
+  return null;
+}
+
+/** v5 block phone: mobile.e164 is the whole number, e.g. "+4790000000". */
+function mobilePhoneOf(user: Json): string | null {
+  const phone = isObject(user.phone) ? user.phone : null;
+  const mobile = phone && isObject(phone.mobile) ? phone.mobile : null;
+  return mobile ? text(mobile, "e164") : null;
+}
+
+/** Picks the ASL members out of a v5 users list (GET /users). */
 export function extractAslPilots(
   users: unknown[],
   group: string = DEFAULT_ASL_GROUP,
 ): AslPilot[] {
-  const byKey = new Map<string, AslPilot>();
+  const pilotsByKey = new Map<string, AslPilot>();
   for (const user of users) {
     if (!isObject(user)) continue;
-    if (!groupsOf(user).some((g) => isAslGroup(g, group))) continue;
+    if (!userGroupsOf(user).some((userGroup) => isAslGroup(userGroup, group)))
+      continue;
     const name = nameOf(user);
     if (!name) continue;
-    const email = text(user, "email", "email_address", "epost")?.toLowerCase();
     const pilot: AslPilot = {
-      myweblogUserId: text(user, "id", "user_id"),
+      myweblogUserId: text(user, "id"),
       name,
-      email: email?.includes("@") ? email : null,
-      phone: text(user, "mobile", "mobile_phone", "cellphone", "phone"),
+      email: emailOf(user),
+      phone: mobilePhoneOf(user),
     };
-    byKey.set(pilot.myweblogUserId ?? pilot.email ?? name, pilot);
+    pilotsByKey.set(pilot.myweblogUserId ?? pilot.email ?? name, pilot);
   }
-  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "nb"));
-}
-
-function usersFrom(payload: unknown): unknown[] {
-  if (isObject(payload)) {
-    if (Array.isArray(payload.errors) && payload.errors.length) {
-      const message = payload.errors
-        .map((e) => (isObject(e) ? text(e, "message") : null))
-        .filter(Boolean)
-        .join("; ");
-      throw new Error(message || "MyWebLog returnerte en feil.");
-    }
-    if (Array.isArray(payload.users)) return payload.users;
-  }
-  throw new Error("Uventet svar fra MyWebLog (mangler users).");
-}
-
-async function fetchAllUsers(apiKey: string): Promise<unknown[]> {
-  const all: unknown[] = [];
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const params = new URLSearchParams({
-      active: "1",
-      verbose: "true",
-      limit: String(PAGE_SIZE),
-      offset: String(page * PAGE_SIZE),
-    });
-    const res = await fetch(`${MYWEBLOG_USERS_URL}?${params}`, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "Request-Id": crypto.randomUUID(),
-      },
-      // Member data – never put it in the shared Next.js data cache.
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`MyWebLog svarte med status ${res.status}.`);
-    const users = usersFrom(await res.json());
-    all.push(...users);
-    if (users.length < PAGE_SIZE) break;
-  }
-  return all;
+  return [...pilotsByKey.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, "nb"),
+  );
 }
 
 const cache = globalThis as unknown as {
@@ -142,17 +131,19 @@ const cache = globalThis as unknown as {
 export async function getAslPilots(
   opts: { fresh?: boolean } = {},
 ): Promise<AslPilotsResult> {
-  const apiKey =
-    env.MY_WEBLOG_USERS_API_KEY ?? env.MY_WEBLOG_OBJECTS_AND_BOOKINGS_API_KEY;
-  if (!apiKey) return { status: "unconfigured" };
+  if (!isMyWebLogConfigured()) return { status: "unconfigured" };
 
   const hit = cache.aslPilotsCache;
   if (!opts.fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.result;
 
   let result: AslPilotsResult;
   try {
+    const activeUsers = await getAllMyWebLogListItems("/users", {
+      active: true,
+      include: ASL_USER_BLOCKS,
+    });
     const pilots = extractAslPilots(
-      await fetchAllUsers(apiKey),
+      activeUsers,
       env.MY_WEBLOG_ASL_GROUP ?? DEFAULT_ASL_GROUP,
     );
     result = { status: "ok", pilots, fetchedAt: new Date() };
