@@ -30,7 +30,6 @@ const timeKey = z.string().regex(/^\d{2}:\d{2}$/, "Ugyldig klokkeslett");
 
 const slotFields = z.object({
   durationMinutes: z.number().int().min(5).max(480),
-  capacity: z.number().int().min(1).max(50),
   allowAerobatic: z.boolean(),
   bookingOpen: z.boolean(),
   dutyPilots: z

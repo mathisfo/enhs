@@ -920,9 +920,9 @@ export async function resendManageLinks(email: string) {
 // Admin: slots
 // ---------------------------------------------------------------------------
 
+/** A slot is one flight with one passenger seat, so capacity is always 1. */
 export type SlotInput = {
   durationMinutes: number;
-  capacity: number;
   allowAerobatic: boolean;
   bookingOpen: boolean;
   dutyPilots: DutyPilotInput[];
@@ -945,7 +945,7 @@ export async function createSlots(
         data: {
           startsAt,
           durationMinutes: input.durationMinutes,
-          capacity: input.capacity,
+          capacity: 1,
           allowAerobatic: input.allowAerobatic,
           bookingOpen: input.bookingOpen,
           pilots: { create: pilots },
@@ -996,12 +996,6 @@ export async function updateSlot(
       "Tidspunktet kan ikke endres når slot har bookinger. Flytt bookingene til et annet slot først.",
     );
   }
-  if (input.capacity !== undefined && input.capacity < slot.bookings.length) {
-    throw new BookingError(
-      "PRECONDITION_FAILED",
-      `Kapasitet kan ikke være lavere enn antall bookinger (${slot.bookings.length}).`,
-    );
-  }
 
   const oldPilots = slot.pilots;
   const newPilots = input.dutyPilots
@@ -1029,7 +1023,6 @@ export async function updateSlot(
         : undefined,
       startsAt,
       durationMinutes: input.durationMinutes,
-      capacity: input.capacity,
       allowAerobatic: input.allowAerobatic,
       bookingOpen: input.bookingOpen,
       publicNote:
