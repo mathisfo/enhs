@@ -83,6 +83,9 @@ function TokenAccess({
   const [ready, setReady] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [email, setEmail] = useState<string | null>(null);
+  // True while the e-mail was filled in for the customer rather than typed, so
+  // a wrong guess shows the plain form instead of an error.
+  const [autoFilled, setAutoFilled] = useState(false);
 
   useEffect(() => {
     const verified = readStorage("session", sessionKey);
@@ -90,10 +93,17 @@ function TokenAccess({
       setEmail(verified);
       setEmailInput(verified);
     } else {
-      setEmailInput(readStorage("local", BOOKING_EMAIL_STORAGE_KEY) ?? "");
+      const remembered = readStorage("local", BOOKING_EMAIL_STORAGE_KEY) ?? "";
+      setEmailInput(remembered);
+      // Back from Vipps in the browser that made the booking: open it with
+      // the e-mail typed in the booking form instead of asking again.
+      if (fromVipps && remembered) {
+        setEmail(remembered);
+        setAutoFilled(true);
+      }
     }
     setReady(true);
-  }, [sessionKey]);
+  }, [sessionKey, fromVipps]);
 
   const access = email ? { token, email } : null;
   const query = api.booking.get.useQuery(access ?? { token, email: "" }, {
@@ -101,6 +111,8 @@ function TokenAccess({
     retry: false,
   });
   const booking = access && !query.error ? query.data : undefined;
+  // A wrong remembered e-mail is not the customer's mistake; just ask.
+  const showLinkError = !!access && !!query.error && !autoFilled;
 
   useEffect(() => {
     if (!email) return;
@@ -195,6 +207,7 @@ function TokenAccess({
             event.preventDefault();
             const value = emailInput.trim();
             if (!value) return;
+            setAutoFilled(false);
             if (value === email) void query.refetch();
             else setEmail(value);
           }}
@@ -211,7 +224,7 @@ function TokenAccess({
               className={inputClass}
             />
           </label>
-          {access && query.error && (
+          {showLinkError && (
             <ErrorBox>
               {errorMessage(
                 query.error,
@@ -229,7 +242,7 @@ function TokenAccess({
         </form>
       </Card>
 
-      {access && query.error && (
+      {showLinkError && (
         <Card>
           <h2 className="text-xl font-semibold">Fungerer ikke lenken?</h2>
           <p className="mt-3 leading-7 text-[#4f5a54]">
