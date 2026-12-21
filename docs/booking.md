@@ -50,6 +50,10 @@ må nøklene være satt, ellers kan det ikke bookes.
    - `RESEND_API_KEY`, `EMAIL_FROM` – e-post via [Resend](https://resend.com) (avsenderdomenet må
      være verifisert). Uten nøkkel logges e-post til konsollen i utvikling.
    - `BOOKING_ADMIN_EMAIL` (valgfri) – får kopi av alle pilotvarsler.
+   - `EMAIL_STAFF_REDIRECT` (bare lokalt) – alle e-poster til ASLer og admin går hit i stedet,
+     med en linje øverst om hvem de ellers ville gått til. Ignoreres i produksjon. Uten eget
+     domene i Resend: sett `EMAIL_FROM="Drammen Flyklubb <onboarding@resend.dev>"`; da leverer
+     Resend bare til e-posten kontoen er registrert med og til `*@resend.dev`.
    - `MY_WEBLOG_CLIENT_ID`, `MY_WEBLOG_CLIENT_SECRET` – MyWebLog API v5 (se under), brukes til å
      hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP` – id på ASL-gruppen i MyWebLog
      (standard `853`, «Seil Instruktører»).

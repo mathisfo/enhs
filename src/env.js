@@ -50,6 +50,9 @@ export const env = createEnv({
     EMAIL_FROM: z.string().optional(),
     // Optional copy of all booking notifications (e.g. the booking administrators).
     BOOKING_ADMIN_EMAIL: z.string().email().optional(),
+    // Local testing only: every e-mail to ASLs and admins goes here instead.
+    // Ignored when NODE_ENV is production, so real pilots are never skipped.
+    EMAIL_STAFF_REDIRECT: z.string().email().optional(),
     // Protects /api/cron/booking (Vercel Cron sends it as a Bearer token).
     CRON_SECRET: z.string().min(16).optional(),
     NODE_ENV: z
@@ -91,6 +94,7 @@ export const env = createEnv({
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
     BOOKING_ADMIN_EMAIL: process.env.BOOKING_ADMIN_EMAIL,
+    EMAIL_STAFF_REDIRECT: process.env.EMAIL_STAFF_REDIRECT,
     CRON_SECRET: process.env.CRON_SECRET,
     NODE_ENV: process.env.NODE_ENV,
   },

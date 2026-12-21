@@ -212,6 +212,24 @@ function adminCopy(): string[] {
 }
 
 /**
+ * Who an e-mail to ASLs and admins really goes to. Outside production,
+ * EMAIL_STAFF_REDIRECT sends it all to the developer instead, with a note
+ * naming the intended recipients; in production it always goes to them.
+ */
+export function staffDelivery(
+  intended: string[],
+  redirect = env.NODE_ENV === "production"
+    ? undefined
+    : env.EMAIL_STAFF_REDIRECT,
+): { to: string[]; note: string } {
+  if (!redirect) return { to: intended, note: "" };
+  return {
+    to: [redirect],
+    note: `[Lokal test: ville gått til ${intended.join(", ")}]\n\n`,
+  };
+}
+
+/**
  * Notifies a duty pilot (ASL) about a booking change, always including who
  * comes when that day (booked slots only) so a single e-mail is enough. With several
  * ASLs on a slot only one of the e-mails should copy the admin (`copyAdmin`).
@@ -225,10 +243,14 @@ export async function emailPilotUpdate(opts: {
   daySlots: PilotDaySlot[];
   copyAdmin?: boolean;
 }) {
+  const delivery = staffDelivery([
+    opts.pilotEmail,
+    ...(opts.copyAdmin === false ? [] : adminCopy()),
+  ]);
   return sendEmail({
-    to: [opts.pilotEmail, ...(opts.copyAdmin === false ? [] : adminCopy())],
+    to: delivery.to,
     subject: `[Opplevelsestur] ${opts.headline} – ${formatOsloDate(opts.date)}`,
-    text: `Hei${opts.pilotName ? ` ${opts.pilotName}` : ""}!
+    text: `${delivery.note}Hei${opts.pilotName ? ` ${opts.pilotName}` : ""}!
 
 ${opts.headline}.
 ${opts.details ? `\n${opts.details}\n` : ""}
