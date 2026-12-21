@@ -47,9 +47,12 @@ function text(obj: Json, key: string): string | null {
   return null;
 }
 
-/** The configured ASL group, MY_WEBLOG_ASL_GROUP_ID or 853. */
+/**
+ * The configured ASL group: MY_WEBLOG_ASL_GROUP when it is a group id,
+ * otherwise 853 (an old group name such as "ASL" falls back to the default).
+ */
 export function aslUserGroupId(): number {
-  const configuredGroupId = Number(env.MY_WEBLOG_ASL_GROUP_ID);
+  const configuredGroupId = Number(env.MY_WEBLOG_ASL_GROUP);
   return Number.isInteger(configuredGroupId) && configuredGroupId > 0
     ? configuredGroupId
     : DEFAULT_ASL_USER_GROUP_ID;

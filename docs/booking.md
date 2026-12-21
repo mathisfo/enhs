@@ -50,7 +50,7 @@ må nøklene være satt, ellers kan det ikke bookes.
      være verifisert). Uten nøkkel logges e-post til konsollen i utvikling.
    - `BOOKING_ADMIN_EMAIL` (valgfri) – får kopi av alle pilotvarsler.
    - `MY_WEBLOG_CLIENT_ID`, `MY_WEBLOG_CLIENT_SECRET` – MyWebLog API v5 (se under), brukes til å
-     hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP_ID` – id på ASL-gruppen i MyWebLog
+     hente ASLer og til Flyparken. `MY_WEBLOG_ASL_GROUP` – id på ASL-gruppen i MyWebLog
      (standard `853`, «Seil Instruktører»).
    - `CRON_SECRET` – beskytter `/api/cron/booking`.
 3. Registrer Vipps-webhook (én gang per miljø) og lagre hemmeligheten som `VIPPS_WEBHOOK_SECRET`:
@@ -78,7 +78,7 @@ må nøklene være satt, ellers kan det ikke bookes.
 `src/server/myweblog/asl.ts` bygger ASL-listen i to steg:
 
 1. `GET /main/v5/user-groups/853?include=users` – de aktive medlemmene i ASL-gruppen
-   («Seil Instruktører», kan overstyres med `MY_WEBLOG_ASL_GROUP_ID`).
+   («Seil Instruktører», kan overstyres med `MY_WEBLOG_ASL_GROUP`).
 2. `GET /main/v5/users/{id}?include=email,phone` for hvert medlem (fire om gangen), fordi
    gruppen bare gir id og navn. Slik leses ikke kontaktinfo om resten av klubbens medlemmer.
 

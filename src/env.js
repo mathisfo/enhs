@@ -30,7 +30,7 @@ export const env = createEnv({
     MY_WEBLOG_CLIENT_ID: z.string().optional(),
     MY_WEBLOG_CLIENT_SECRET: z.string().optional(),
     // Id of the MyWebLog user group with the ASLs. Default 853 ("Seil Instruktører").
-    MY_WEBLOG_ASL_GROUP_ID: z.string().optional(),
+    MY_WEBLOG_ASL_GROUP: z.string().optional(),
     // Public base URL used in e-mails and Vipps return URLs, e.g. https://enhs.no
     APP_URL: z.string().url().optional(),
     // Signs booking management links. Falls back to AUTH_SECRET.
@@ -76,7 +76,7 @@ export const env = createEnv({
     ADMIN_NAME: process.env.ADMIN_NAME,
     MY_WEBLOG_CLIENT_ID: process.env.MY_WEBLOG_CLIENT_ID,
     MY_WEBLOG_CLIENT_SECRET: process.env.MY_WEBLOG_CLIENT_SECRET,
-    MY_WEBLOG_ASL_GROUP_ID: process.env.MY_WEBLOG_ASL_GROUP_ID,
+    MY_WEBLOG_ASL_GROUP: process.env.MY_WEBLOG_ASL_GROUP,
     APP_URL: process.env.APP_URL,
     BOOKING_TOKEN_SECRET: process.env.BOOKING_TOKEN_SECRET,
     VIPPS_CLIENT_ID: process.env.VIPPS_CLIENT_ID,
