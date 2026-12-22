@@ -99,7 +99,7 @@ export async function createGiftCard(input: CreateGiftCardInput) {
     const { redirectUrl } = await getPaymentProvider().createPayment({
       reference: card.reference,
       amountOre: card.priceOre,
-      description: `Gavekort: ${experience.label}`,
+      description: `Seilfly: Gavekort, ${experience.label.toLowerCase()}`,
       returnUrl: absoluteUrl(
         `/booking/gavekort/vis?token=${encodeURIComponent(token)}&fra=vipps`,
       ),
