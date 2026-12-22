@@ -161,8 +161,8 @@ export default function Home() {
             <p className="mt-5 max-w-xl text-lg leading-8 text-white/75">
               <T
                 text={{
-                  nb: "Kjøp gavekort uten fast dato, betal med Vipps og skriv det ut selv. Mottakeren avtaler tidspunkt med klubben når det passer. Gavekortet har ingen utløpsdato.",
-                  en: "Buy a gift card without a fixed date, pay with Vipps and print it yourself. The recipient agrees a time with the club when it suits them. The gift card does not expire.",
+                  nb: "Kjøp gavekort uten fast dato, betal med Vipps og skriv det ut selv. Mottakeren avtaler tidspunkt med klubben når det passer. Gavekortet er gyldig i ett år.",
+                  en: "Buy a gift card without a fixed date, pay with Vipps and print it yourself. The recipient agrees a time with the club when it suits them. The gift card is valid for one year.",
                 }}
               />
             </p>

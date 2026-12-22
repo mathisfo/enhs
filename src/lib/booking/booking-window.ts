@@ -1,4 +1,8 @@
-import { BOOKING_CLOSES_DAY_BEFORE_AT, canCustomerCancel } from "./config";
+import {
+  BOOKING_CLOSES_DAY_BEFORE_AT,
+  canCustomerCancel,
+  GIFT_CARD_VALID_YEARS,
+} from "./config";
 import { osloDateKey, osloToUtc } from "./oslo-time";
 
 /** The Oslo date key ("YYYY-MM-DD") the given number of days later. */
@@ -37,4 +41,29 @@ export function customerChangeWindow(
   if (canCustomerCancel(slotStartsAt, now)) return "free";
   if (now < bookingClosesAt(slotStartsAt)) return "lateCancelOnly";
   return "locked";
+}
+
+/**
+ * The last day (Oslo date key) a gift card paid at `paidAt` can be used: the
+ * same date a year later, or the last day of that month (29 February).
+ */
+export function giftCardValidUntilKey(paidAt: Date): string {
+  const [y, m, d] = osloDateKey(paidAt).split("-").map(Number);
+  const year = y! + GIFT_CARD_VALID_YEARS;
+  const lastDayOfMonth = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return new Date(Date.UTC(year, m! - 1, Math.min(d!, lastDayOfMonth)))
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Noon Oslo time on the gift card's last valid day, for display. */
+export function giftCardValidUntil(paidAt: Date): Date {
+  return osloToUtc(giftCardValidUntilKey(paidAt), "12:00");
+}
+
+/** True from midnight after the last valid day. */
+export function isGiftCardExpired(paidAt: Date, now: Date = new Date()) {
+  return (
+    now >= osloToUtc(shiftDateKey(giftCardValidUntilKey(paidAt), 1), "00:00")
+  );
 }

@@ -46,7 +46,9 @@ export function GiftCardsPanel() {
   const cards = useMemo(() => {
     const term = search.trim().toLowerCase();
     return (query.data ?? []).filter((g) => {
-      if (filter === "open" && g.status !== "PAID") return false;
+      if (filter === "open" && (g.status !== "PAID" || g.expired)) {
+        return false;
+      }
       if (!term) return true;
       return [
         g.code,
@@ -65,10 +67,11 @@ export function GiftCardsPanel() {
   return (
     <section className="flex flex-col gap-4" aria-label="Gavekort">
       <p className="text-sm leading-6 text-[#4f5a54]">
-        Gavekort uten fast dato er betalt i Vipps når de kjøpes. Mottakeren tar
-        kontakt for å avtale tidspunkt og oppgir gavekortnummeret. Merk
-        gavekortet som brukt når turen er avtalt, og legg mottakeren inn på et
-        tidspunkt i kalenderen hvis ASL skal ha det på passasjerlisten.
+        Gavekort uten fast dato er betalt i Vipps når de kjøpes, og er gyldige i
+        ett år. Mottakeren tar kontakt for å avtale tidspunkt og oppgir
+        gavekortnummeret. Merk gavekortet som brukt når turen er avtalt, og legg
+        mottakeren inn på et tidspunkt i kalenderen hvis ASL skal ha det på
+        passasjerlisten.
       </p>
       <div
         className={`${cardClass} grid gap-3 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:items-end`}
@@ -90,7 +93,7 @@ export function GiftCardsPanel() {
             onChange={(e) => setFilter(e.target.value as Filter)}
             className={inputClass}
           >
-            <option value="open">Ikke brukt</option>
+            <option value="open">Ikke brukt og gyldige</option>
             <option value="all">Alle gavekort</option>
           </select>
         </label>
@@ -186,11 +189,17 @@ function GiftCardItem({ card }: { card: GiftCard }) {
             {formatNok(card.priceOre)}
           </p>
         </div>
-        <span
-          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLES[card.status]}`}
-        >
-          {STATUS_LABELS[card.status]}
-        </span>
+        {card.expired ? (
+          <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-amber-900">
+            Utløpt
+          </span>
+        ) : (
+          <span
+            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLES[card.status]}`}
+          >
+            {STATUS_LABELS[card.status]}
+          </span>
+        )}
       </div>
 
       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
@@ -204,6 +213,16 @@ function GiftCardItem({ card }: { card: GiftCard }) {
             {formatOsloDateTime(card.paidAt ?? card.createdAt)}
           </dd>
         </div>
+        {card.validUntil && (
+          <div>
+            <dt className="inline text-[#6f7d72]">Gyldig til og med: </dt>
+            <dd
+              className={`inline ${card.expired ? "font-semibold text-amber-900" : ""}`}
+            >
+              {formatOsloDate(card.validUntil)}
+            </dd>
+          </div>
+        )}
         <div className="sm:col-span-2">
           <dt className="inline text-[#6f7d72]">Kjøper: </dt>
           <dd className="inline">

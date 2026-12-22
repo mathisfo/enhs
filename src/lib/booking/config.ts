@@ -29,6 +29,9 @@ export const PAYMENT_HOLD_MINUTES = 15;
 
 export const MAX_PASSENGER_WEIGHT_KG = 105;
 
+/** Gift cards without a date are valid this many years from purchase. */
+export const GIFT_CARD_VALID_YEARS = 1;
+
 export const EXPERIENCE_TYPES = ["STANDARD", "AEROBATIC"] as const;
 export type ExperienceTypeKey = (typeof EXPERIENCE_TYPES)[number];
 

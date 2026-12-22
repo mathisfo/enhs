@@ -26,7 +26,7 @@ const giftOptions = [
       "Standard opplevelsestur: NOK 2 000",
       "Akrobatikktur: NOK 4 000",
       "Kjøp gavekort uten fast dato med Vipps, og skriv det ut selv",
-      "Gavekortet har ingen utløpsdato",
+      "Gavekortet er gyldig i ett år",
       "Tilpasses etter vær, kapasitet og ønsker",
     ],
     href: "/booking/gavekort",
@@ -82,9 +82,9 @@ const giftQuestions: FrequentlyAskedQuestion[] = [
     ),
   },
   {
-    question: "Har gavekortet en utløpsdato?",
+    question: "Hvor lenge er gavekortet gyldig?",
     answer:
-      "Nei, gavekortene for seilflytur har ingen utløpsdato. Mottakeren kan fly når det passer, for eksempel neste sesong.",
+      "Gavekortet for seilflytur er gyldig i ett år fra kjøpsdatoen, og datoen står på gavekortet. Da rekker mottakeren en hel flysesong, uansett når på året gavekortet er kjøpt.",
   },
   {
     question: "Når på året kan gavekortet brukes?",

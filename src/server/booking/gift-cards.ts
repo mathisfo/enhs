@@ -1,5 +1,9 @@
 import { randomBytes } from "node:crypto";
 
+import {
+  giftCardValidUntil,
+  isGiftCardExpired,
+} from "@/lib/booking/booking-window";
 import { EXPERIENCES, type ExperienceTypeKey } from "@/lib/booking/config";
 import { absoluteUrl } from "@/server/app-url";
 import { db } from "@/server/db";
@@ -266,6 +270,8 @@ export function toGiftCardView(g: GiftCard) {
     // The code is only shown once it has been paid for.
     code: valid ? g.code : null,
     paidAt: g.paidAt,
+    validUntil: g.paidAt ? giftCardValidUntil(g.paidAt) : null,
+    expired: g.status === "PAID" && !!g.paidAt && isGiftCardExpired(g.paidAt),
     redeemedAt: g.redeemedAt,
     refundedAt: g.refundedAt,
     paymentError: g.status === "PENDING_PAYMENT" ? g.paymentError : null,
@@ -276,12 +282,18 @@ export function toGiftCardView(g: GiftCard) {
 // Admin
 // ---------------------------------------------------------------------------
 
-export async function listGiftCards() {
-  return db.giftCard.findMany({
+export async function listGiftCards(now = new Date()) {
+  const cards = await db.giftCard.findMany({
     where: { status: { not: "PENDING_PAYMENT" } },
     orderBy: { createdAt: "desc" },
     take: 500,
   });
+  return cards.map((g) => ({
+    ...g,
+    validUntil: g.paidAt ? giftCardValidUntil(g.paidAt) : null,
+    expired:
+      g.status === "PAID" && !!g.paidAt && isGiftCardExpired(g.paidAt, now),
+  }));
 }
 
 async function findGiftCard(id: string) {

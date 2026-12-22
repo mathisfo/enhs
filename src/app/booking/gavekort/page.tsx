@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const facts = [
   `Standard ${formatNok(EXPERIENCES.STANDARD.priceOre)} – med akrobatikk ${formatNok(EXPERIENCES.AEROBATIC.priceOre)}`,
-  "Gavekort du kan skrive ut, uten utløpsdato",
+  "Gavekort du kan skrive ut, gyldig i ett år",
   "Beløpet trekkes i Vipps med en gang",
   "Mottakeren avtaler tidspunkt med flyklubben",
 ];

@@ -238,7 +238,7 @@ export function GiftCardForm() {
               Beløpet trekkes i Vipps med en gang, og du får gavekortet på
               e-post.
             </li>
-            <li>Gavekortet kan skrives ut og har ingen utløpsdato.</li>
+            <li>Gavekortet kan skrives ut og er gyldig i ett år.</li>
             <li>
               Mottakeren tar kontakt med flyklubben for å avtale tidspunkt.
             </li>

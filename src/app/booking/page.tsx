@@ -87,7 +87,7 @@ export default function BookingPage() {
           </h2>
           <p className="mt-3 leading-7 text-white/75">
             Betal nå, skriv ut gavekortet og gi det bort. Mottakeren avtaler
-            tidspunkt med flyklubben når det passer. Ingen utløpsdato.
+            tidspunkt med flyklubben når det passer. Gyldig i ett år.
           </p>
           <Link
             href="/booking/gavekort"

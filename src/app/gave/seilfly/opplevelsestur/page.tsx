@@ -77,7 +77,7 @@ const experienceQuestions: FrequentlyAskedQuestion[] = [
           Kjøp gavekortet her
         </Link>{" "}
         og betal med Vipps. Beløpet trekkes med en gang, og du får et gavekort
-        på e-post som du kan skrive ut. Gavekortet har ingen utløpsdato.
+        på e-post som du kan skrive ut. Gavekortet er gyldig i ett år.
         Mottakeren tar kontakt med{" "}
         <a
           href={`mailto:${GLIDER_GROUP_EMAIL}`}

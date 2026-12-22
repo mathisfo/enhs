@@ -4,6 +4,8 @@ import { describe, it } from "node:test";
 import {
   bookingClosesAt,
   customerChangeWindow,
+  giftCardValidUntilKey,
+  isGiftCardExpired,
   isWithinBookingWindow,
 } from "../booking-window";
 import { canCustomerCancel } from "../config";
@@ -112,6 +114,40 @@ void describe("customerChangeWindow", () => {
     assert.equal(
       customerChangeWindow(start, new Date("2026-06-09T18:00:00Z")),
       "locked",
+    );
+  });
+});
+
+void describe("gift card validity", () => {
+  void it("is valid until the same date a year later, in Oslo time", () => {
+    // 23:30 UTC on 31 Dec is already 1 January in Oslo.
+    assert.equal(
+      giftCardValidUntilKey(new Date("2026-12-31T23:30:00Z")),
+      "2028-01-01",
+    );
+    assert.equal(
+      giftCardValidUntilKey(new Date("2026-06-15T10:00:00Z")),
+      "2027-06-15",
+    );
+  });
+
+  void it("uses 28 February for a card bought on 29 February", () => {
+    assert.equal(
+      giftCardValidUntilKey(new Date("2028-02-29T12:00:00Z")),
+      "2029-02-28",
+    );
+  });
+
+  void it("expires at midnight Oslo time after the last day", () => {
+    const paid = new Date("2026-06-15T10:00:00Z");
+    // 16 June 2027 00:00 in Oslo is 15 June 22:00 UTC (summer time).
+    assert.equal(
+      isGiftCardExpired(paid, new Date("2027-06-15T21:59:00Z")),
+      false,
+    );
+    assert.equal(
+      isGiftCardExpired(paid, new Date("2027-06-15T22:00:00Z")),
+      true,
     );
   });
 });

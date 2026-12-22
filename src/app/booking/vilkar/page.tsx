@@ -53,7 +53,7 @@ const sections: { id?: string; title: string; items: string[] }[] = [
       "Du kan kjøpe et gavekort på opplevelsestur uten å velge dato. Prisen er den samme som for en tur du booker i kalenderen.",
       "Beløpet trekkes i Vipps med en gang du har godkjent betalingen. Du får gavekortet på e-post og kan skrive det ut.",
       `Mottakeren tar kontakt med Seilflygruppa på ${CONTACT_EMAIL} og oppgir gavekortnummeret for å avtale tidspunkt. Gavekortet gjelder én tur for én passasjer.`,
-      "Gavekortet har ingen utløpsdato og kan ikke byttes inn i penger.",
+      "Gavekortet er gyldig i ett år fra kjøpsdatoen, og datoen står på gavekortet. Det kan ikke byttes inn i penger.",
       "Angrer du kjøpet, får du hele beløpet tilbake hvis du gir beskjed innen 14 dager og gavekortet ikke er brukt.",
       "Må en avtalt tur avlyses på grunn av vær, finner vi en ny dag sammen med mottakeren.",
     ],

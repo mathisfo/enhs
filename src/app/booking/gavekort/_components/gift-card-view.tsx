@@ -149,6 +149,13 @@ function GiftCardByToken({
             e-post. Skriv det ut eller send lenken videre.
           </SuccessBox>
         )}
+        {card.expired && (
+          <InfoBox>
+            Gavekortet gikk ut{" "}
+            {card.validUntil ? formatOsloDate(card.validUntil) : ""}. Ta kontakt
+            med klubben på {CONTACT_EMAIL} hvis du har spørsmål.
+          </InfoBox>
+        )}
         {card.status === "REDEEMED" && (
           <InfoBox>
             Gavekortet er brukt
@@ -218,13 +225,25 @@ function PrintableGiftCard({ card }: { card: GiftCardView }) {
           {formatNok(card.priceOre)}.
         </p>
 
-        <div className="rounded-lg bg-[#f7f4ee] p-5 print:border print:border-black/15">
-          <p className="text-sm font-semibold tracking-[0.2em] text-[#6f7d72] uppercase">
-            Gavekortnummer
-          </p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-wider">
-            {card.code}
-          </p>
+        <div className="grid gap-4 rounded-lg bg-[#f7f4ee] p-5 sm:grid-cols-2 print:grid-cols-2 print:border print:border-black/15">
+          <div>
+            <p className="text-sm font-semibold tracking-[0.2em] text-[#6f7d72] uppercase">
+              Gavekortnummer
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold tracking-wider">
+              {card.code}
+            </p>
+          </div>
+          {card.validUntil && (
+            <div>
+              <p className="text-sm font-semibold tracking-[0.2em] text-[#6f7d72] uppercase">
+                Gyldig til og med
+              </p>
+              <p className="mt-1 text-2xl font-semibold">
+                {formatOsloDate(card.validUntil)}
+              </p>
+            </div>
+          )}
         </div>
 
         <div>
@@ -239,8 +258,8 @@ function PrintableGiftCard({ card }: { card: GiftCardView }) {
             ettermiddag og i helgene.
           </p>
           <p className="mt-2 text-sm leading-6 text-[#6f7d72]">
-            Gavekortet har ingen utløpsdato. Passasjeren må veie maks{" "}
-            {MAX_PASSENGER_WEIGHT_KG} kg.
+            Gavekortet er gyldig i ett år fra kjøpsdatoen. Passasjeren må veie
+            maks {MAX_PASSENGER_WEIGHT_KG} kg.
           </p>
         </div>
       </div>

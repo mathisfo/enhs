@@ -44,7 +44,8 @@ For dem som vil gi bort en tur uten å vite dagen (`/booking/gavekort`):
 2. Når kjøperen godkjenner, **trekkes hele beløpet med en gang**. Gavekortet er det som leveres, så
    det er ingen reservasjon som venter på turen.
 3. Kjøperen får e-post med gavekortnummer (`DFK-XXXX-XXXX`) og lenke til gavekortet, som kan skrives
-   ut. Admin (`BOOKING_ADMIN_EMAIL`) får beskjed om salget.
+   ut. Gavekortet er gyldig i ett år fra kjøpsdatoen (`GIFT_CARD_VALID_YEARS`), og datoen står på
+   gavekortet. Admin (`BOOKING_ADMIN_EMAIL`) får beskjed om salget.
 4. Mottakeren kontakter Seilflygruppa og oppgir nummeret. Klubben avtaler tidspunkt og merker
    gavekortet som **brukt** under «Gavekort» i admin. Skal ASL ha passasjeren på kveldslisten, må
    klubben også legge turen inn på et tidspunkt i kalenderen.

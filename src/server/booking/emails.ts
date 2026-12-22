@@ -6,6 +6,7 @@ import {
   formatNok,
   MAX_PASSENGER_WEIGHT_KG,
 } from "@/lib/booking/config";
+import { giftCardValidUntil } from "@/lib/booking/booking-window";
 import {
   formatOsloDate,
   formatOsloDateTime,
@@ -315,6 +316,9 @@ function giftCardSummary(g: GiftCard): string {
     `Til: ${g.recipientName}`,
     `Tur: ${EXPERIENCES[g.experienceType].label}`,
     `Gavekortnummer: ${g.code}`,
+    ...(g.paidAt
+      ? [`Gyldig til og med: ${formatOsloDate(giftCardValidUntil(g.paidAt))}`]
+      : []),
     `Betalt: ${formatNok(g.priceOre)}`,
     `Referanse: ${g.reference}`,
   ].join("\n");
@@ -337,7 +341,7 @@ ${giftCardUrl(token)}
 Slik bruker mottakeren gavekortet:
 ${GIFT_CARD_HOW_TO}
 
-Gavekortet har ingen utløpsdato.${CLUB_SIGNATURE}`,
+Gavekortet er gyldig i ett år fra kjøpsdatoen.${CLUB_SIGNATURE}`,
   });
 }
 
