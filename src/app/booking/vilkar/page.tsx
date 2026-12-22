@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 const CONTACT_EMAIL = "seilfly.drammenflyklubb@gmail.com";
 
-const sections: { title: string; items: string[] }[] = [
+const sections: { id?: string; title: string; items: string[] }[] = [
   {
     title: "Arrangør",
     items: [
@@ -47,6 +47,18 @@ const sections: { title: string; items: string[] }[] = [
     ],
   },
   {
+    id: "gavekort",
+    title: "Gavekort uten fast dato",
+    items: [
+      "Du kan kjøpe et gavekort på opplevelsestur uten å velge dato. Prisen er den samme som for en tur du booker i kalenderen.",
+      "Beløpet trekkes i Vipps med en gang du har godkjent betalingen. Du får gavekortet på e-post og kan skrive det ut.",
+      `Mottakeren tar kontakt med Seilflygruppa på ${CONTACT_EMAIL} og oppgir gavekortnummeret for å avtale tidspunkt. Gavekortet gjelder én tur for én passasjer.`,
+      "Gavekortet har ingen utløpsdato og kan ikke byttes inn i penger.",
+      "Angrer du kjøpet, får du hele beløpet tilbake hvis du gir beskjed innen 14 dager og gavekortet ikke er brukt.",
+      "Må en avtalt tur avlyses på grunn av vær, finner vi en ny dag sammen med mottakeren.",
+    ],
+  },
+  {
     title: "Vær og avlysning fra klubben",
     items: [
       "Seilflyging er avhengig av været. Turen gjennomføres bare når forholdene er trygge.",
@@ -67,6 +79,7 @@ const sections: { title: string; items: string[] }[] = [
     title: "Personopplysninger",
     items: [
       "Opplysningene du oppgir (navn, kontaktinformasjon, passasjerens navn og vekt og eventuell kommentar) brukes bare til å gjennomføre bookingen og til å kontakte deg om turen.",
+      "Kjøper du gavekort, lagrer vi navn og kontaktinformasjon til deg som kjøper, navnet til mottakeren og hilsenen på gavekortet.",
       "Opplysningene deles ikke med andre enn de som trenger dem for å gjennomføre turen, og betalingen behandles av Vipps.",
     ],
   },
@@ -86,7 +99,7 @@ export default function BookingTermsPage() {
         </h1>
         <p className="mt-5 text-lg leading-8 text-[#4f5a54]">
           Disse vilkårene gjelder når du booker opplevelsestur med seilfly hos
-          Drammen Flyklubb.
+          Drammen Flyklubb, eller kjøper gavekort på en tur uten fast dato.
         </p>
       </section>
 
@@ -94,7 +107,8 @@ export default function BookingTermsPage() {
         {sections.map((section) => (
           <article
             key={section.title}
-            className="rounded-lg border border-black/10 bg-white/70 p-6 shadow-sm sm:p-8"
+            id={section.id}
+            className="scroll-mt-24 rounded-lg border border-black/10 bg-white/70 p-6 shadow-sm sm:p-8"
           >
             <h2 className="text-2xl font-semibold">{section.title}</h2>
             <ul className="mt-4 space-y-3 text-[#4f5a54]">

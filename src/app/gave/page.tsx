@@ -25,11 +25,14 @@ const giftOptions = [
     details: [
       "Standard opplevelsestur: NOK 2 000",
       "Akrobatikktur: NOK 4 000",
-      "Printbart gavekort uten fast dato og uten utløpsdato",
+      "Kjøp gavekort uten fast dato med Vipps, og skriv det ut selv",
+      "Gavekortet har ingen utløpsdato",
       "Tilpasses etter vær, kapasitet og ønsker",
     ],
-    href: "/gave/seilfly/opplevelsestur",
-    cta: "Les om seilflytur",
+    href: "/booking/gavekort",
+    cta: "Kjøp gavekort",
+    secondaryHref: "/gave/seilfly/opplevelsestur",
+    secondaryCta: "Les om seilflytur",
     external: false,
   },
   {
@@ -58,18 +61,23 @@ const giftQuestions: FrequentlyAskedQuestion[] = [
     question: "Kan jeg kjøpe gavekort på seilflytur uten å velge dato?",
     answer: (
       <>
-        Ja. Send en e-post til Seilflygruppa på{" "}
+        Ja.{" "}
+        <Link
+          href="/booking/gavekort"
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          Kjøp gavekortet her
+        </Link>{" "}
+        og betal med Vipps. Beløpet trekkes med en gang, og du får gavekortet på
+        e-post. Det kan skrives ut og gis bort. Mottakeren tar kontakt med
+        Seilflygruppa på{" "}
         <a
           href={`mailto:${GLIDER_GROUP_EMAIL}`}
           className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
         >
           {GLIDER_GROUP_EMAIL}
         </a>{" "}
-        med navnet som skal stå på gavekortet, om det gjelder standardtur eller
-        akrobatikk, og navn, adresse, e-post og telefonnummer til den som
-        betaler. Du får tilsendt et digitalt gavekort du kan printe ut, og
-        faktura fra klubbens kasserer på e-post. Mottakeren avtaler tidspunkt
-        selv senere.
+        og oppgir gavekortnummeret for å avtale tidspunkt.
       </>
     ),
   },
@@ -238,14 +246,24 @@ export default function GiftPage() {
                     </li>
                   ))}
                 </ul>
-                <a
-                  href={option.href}
-                  target={option.external ? "_blank" : undefined}
-                  rel={option.external ? "noreferrer" : undefined}
-                  className="mt-8 inline-flex rounded-full bg-[#13251f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#273a33]"
-                >
-                  {option.cta}
-                </a>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <a
+                    href={option.href}
+                    target={option.external ? "_blank" : undefined}
+                    rel={option.external ? "noreferrer" : undefined}
+                    className="inline-flex rounded-full bg-[#13251f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#273a33]"
+                  >
+                    {option.cta}
+                  </a>
+                  {"secondaryHref" in option && option.secondaryHref && (
+                    <Link
+                      href={option.secondaryHref}
+                      className="inline-flex rounded-full border border-[#13251f]/20 px-6 py-3 text-sm font-semibold text-[#19201d] transition hover:border-[#13251f]/50"
+                    >
+                      {option.secondaryCta}
+                    </Link>
+                  )}
+                </div>
               </div>
             </article>
           ))}

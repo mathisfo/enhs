@@ -20,9 +20,16 @@ function getSecret(): string {
   return DEV_FALLBACK_SECRET;
 }
 
-function sign(bookingId: string, tokenVersion: number, secret: string) {
+type TokenKind = "booking" | "gift";
+
+function sign(
+  id: string,
+  tokenVersion: number,
+  secret: string,
+  kind: TokenKind = "booking",
+) {
   return createHmac("sha256", secret)
-    .update(`booking:${bookingId}:${tokenVersion}`)
+    .update(`${kind}:${id}:${tokenVersion}`)
     .digest("base64url");
 }
 
@@ -48,6 +55,32 @@ export function verifyManageToken(
 ): boolean {
   const expected = Buffer.from(
     createManageToken(bookingId, tokenVersion, secret),
+  );
+  const actual = Buffer.from(token);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+/**
+ * Gift card links work like booking links, but are signed for a different
+ * purpose so a gift card token can never open a booking or the other way
+ * round. The link alone opens the card, so the buyer can print it.
+ */
+export function createGiftCardToken(
+  giftCardId: string,
+  tokenVersion: number,
+  secret: string = getSecret(),
+): string {
+  return `${giftCardId}.${sign(giftCardId, tokenVersion, secret, "gift")}`;
+}
+
+export function verifyGiftCardToken(
+  token: string,
+  giftCardId: string,
+  tokenVersion: number,
+  secret: string = getSecret(),
+): boolean {
+  const expected = Buffer.from(
+    createGiftCardToken(giftCardId, tokenVersion, secret),
   );
   const actual = Buffer.from(token);
   return expected.length === actual.length && timingSafeEqual(expected, actual);

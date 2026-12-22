@@ -240,3 +240,54 @@ model BookingEvent {
 
   @@index([bookingId, createdAt])
 }
+
+// ---------------------------------------------------------------------------
+// Gavekort på opplevelsestur uten fast dato
+// ---------------------------------------------------------------------------
+
+// PENDING_PAYMENT: venter på Vipps. PAID: betalt (beløpet trekkes med en gang),
+// ikke brukt ennå. REDEEMED: turen er avtalt/flydd. REFUNDED: pengene er
+// betalt tilbake. PAYMENT_FAILED: betalingen ble ikke fullført.
+enum GiftCardStatus {
+  PENDING_PAYMENT
+  PAID
+  REDEEMED
+  REFUNDED
+  PAYMENT_FAILED
+}
+
+model GiftCard {
+  id               String         @id @default(cuid())
+  // Vipps ePayment reference (enhs-gave-…).
+  reference        String         @unique
+  // Printed on the card; the recipient gives it when agreeing a time.
+  code             String         @unique
+  status           GiftCardStatus @default(PENDING_PAYMENT)
+  experienceType   ExperienceType
+  priceOre         Int
+  buyerName        String
+  email            String
+  phone            String
+  recipientName    String
+  greeting         String?
+  internalNote     String?
+  // Bumping this invalidates previously issued gift card links.
+  tokenVersion     Int            @default(1)
+  termsAcceptedAt  DateTime
+  vippsRedirectUrl String?
+  paymentState     String?
+  authorizedOre    Int            @default(0)
+  capturedOre      Int            @default(0)
+  refundedOre      Int            @default(0)
+  cancelledOre     Int            @default(0)
+  paymentError     String?
+  paidAt           DateTime?
+  redeemedAt       DateTime?
+  redeemedNote     String?
+  refundedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+}

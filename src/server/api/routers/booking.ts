@@ -17,6 +17,13 @@ import {
   toCustomerView,
   updateBookingAsCustomer,
 } from "@/server/booking/service";
+import {
+  createGiftCard,
+  getGiftCardByToken,
+  syncAnyPayment,
+  syncGiftCardPayment,
+  toGiftCardView,
+} from "@/server/booking/gift-cards";
 import { createTRPCRouter, publicProcedure } from "@/server/api/trpc";
 import { getMockPaymentProvider } from "@/server/payments";
 
@@ -155,6 +162,45 @@ export const bookingRouter = createTRPCRouter({
       return { ok: true };
     }),
 
+  /** Buys a gift card without a date; paid (captured) as soon as approved. */
+  createGiftCard: publicProcedure
+    .input(
+      z.object({
+        experienceType: z.enum(EXPERIENCE_TYPES),
+        buyerName: trimmed(120),
+        email: z.string().trim().email("Ugyldig e-postadresse").max(200),
+        phone: contactSchema.shape.phone,
+        recipientName: trimmed(120),
+        greeting: z.string().trim().max(300).nullish(),
+        acceptTerms: z.literal(true, {
+          errorMap: () => ({ message: "Du må godta vilkårene" }),
+        }),
+      }),
+    )
+    .mutation(({ input }) => withBookingErrors(() => createGiftCard(input))),
+
+  /** The gift card page: opened with the link alone, so it can be printed. */
+  giftCard: publicProcedure
+    .input(z.object({ token: z.string().min(10).max(200) }))
+    .query(({ input }) =>
+      withBookingErrors(async () =>
+        toGiftCardView(await getGiftCardByToken(input.token)),
+      ),
+    ),
+
+  /** Polls Vipps after the buyer returns, until the card is paid. */
+  refreshGiftCard: publicProcedure
+    .input(z.object({ token: z.string().min(10).max(200) }))
+    .mutation(({ input }) =>
+      withBookingErrors(async () => {
+        const card = await getGiftCardByToken(input.token);
+        if (card.status === "PENDING_PAYMENT") {
+          await syncGiftCardPayment(card.reference, { minIntervalMs: 3000 });
+        }
+        return toGiftCardView(await getGiftCardByToken(input.token));
+      }),
+    ),
+
   /** Development only: simulates approving/aborting in the Vipps app. */
   mockPayment: publicProcedure
     .input(z.object({ reference: z.string(), approve: z.boolean() }))
@@ -162,7 +208,7 @@ export const bookingRouter = createTRPCRouter({
       const mock = getMockPaymentProvider();
       if (!mock) throw new TRPCError({ code: "NOT_FOUND" });
       mock.resolve(input.reference, input.approve);
-      await syncPayment(input.reference);
+      await syncAnyPayment(input.reference);
       return { ok: true };
     }),
 });

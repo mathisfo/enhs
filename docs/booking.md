@@ -16,7 +16,7 @@ på e-post kvelden før.
 
 ## Betaling (Vipps MobilePay ePayment)
 
-Vipps krever at beløpet ikke trekkes før tjenesten er levert. Derfor:
+Vipps krever at beløpet ikke trekkes før tjenesten er levert. Derfor, for bookinger:
 
 1. Ved booking opprettes en Vipps-betaling. Plassen holdes i 15 minutter mens kunden betaler.
 2. Når kunden godkjenner, **reserveres** beløpet og bookingen blir _Bekreftet_.
@@ -34,6 +34,26 @@ admin, der det kan prøves på nytt.
 
 Uten Vipps-nøkler i utvikling brukes en **simulert Vipps** (`/booking/vipps-mock`). I produksjon
 må nøklene være satt, ellers kan det ikke bookes.
+
+## Gavekort uten fast dato
+
+For dem som vil gi bort en tur uten å vite dagen (`/booking/gavekort`):
+
+1. Kjøperen velger standard eller akrobatikk, skriver hvem gavekortet er til (og en hilsen) og
+   betaler med Vipps.
+2. Når kjøperen godkjenner, **trekkes hele beløpet med en gang**. Gavekortet er det som leveres, så
+   det er ingen reservasjon som venter på turen.
+3. Kjøperen får e-post med gavekortnummer (`DFK-XXXX-XXXX`) og lenke til gavekortet, som kan skrives
+   ut. Admin (`BOOKING_ADMIN_EMAIL`) får beskjed om salget.
+4. Mottakeren kontakter Seilflygruppa og oppgir nummeret. Klubben avtaler tidspunkt og merker
+   gavekortet som **brukt** under «Gavekort» i admin. Skal ASL ha passasjeren på kveldslisten, må
+   klubben også legge turen inn på et tidspunkt i kalenderen.
+5. Admin kan **refundere** et ubrukt gavekort (for eksempel ved angrerett innen 14 dager). Kjøperen
+   får e-post om det.
+
+Gavekort ligger i en egen tabell (`GiftCard`) og har Vipps-referanser som starter med `enhs-gave-`,
+så webhooken og cron vet om det er en booking eller et gavekort. Lenken til gavekortet er signert
+for gavekort og kan ikke åpne en booking.
 
 ## Oppsett
 
@@ -171,8 +191,10 @@ All kontakt med MyWebLog går gjennom `src/server/myweblog/client.ts`, mot
 
 ## Kode
 
-- `prisma/schema.prisma` – `BookingSlot`, `BookingSlotPilot`, `Booking`, `BookingEvent` (hendelseslogg).
-- `src/server/booking/service.ts` – all forretningslogikk.
+- `prisma/schema.prisma` – `BookingSlot`, `BookingSlotPilot`, `Booking`, `BookingEvent` (hendelseslogg),
+  `GiftCard`.
+- `src/server/booking/service.ts` – all forretningslogikk for bookinger.
+- `src/server/booking/gift-cards.ts` – gavekort uten dato (kjøp, trekk, brukt, refusjon).
 - `src/server/booking/emails.ts` – e-poster til kunde og vakthavende ASL.
 - `src/server/myweblog/client.ts` – MyWebLog API v5-klient (OAuth 2.0, sider, feil).
 - `src/server/myweblog/asl.ts` – henter ASLer fra MyWebLog.

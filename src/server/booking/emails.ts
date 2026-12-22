@@ -17,6 +17,7 @@ import {
   type Booking,
   type BookingSlot,
   type CancellationReason,
+  type GiftCard,
 } from "../../../generated/prisma";
 
 const CLUB_SIGNATURE = `\n\nVennlig hilsen\nSeilflygruppa, Drammen Flyklubb\nHokksund flyplass (ENHS)\nseilfly.drammenflyklubb@gmail.com`;
@@ -294,4 +295,80 @@ Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
 
 export function cancellationLabel(reason: CancellationReason): string {
   return CANCELLATION_REASON_LABELS[reason];
+}
+
+// ---------------------------------------------------------------------------
+// Gavekort uten fast dato
+// ---------------------------------------------------------------------------
+
+export function giftCardUrl(token: string): string {
+  return absoluteUrl(
+    `/booking/gavekort/vis?token=${encodeURIComponent(token)}`,
+  );
+}
+
+/** How the recipient uses the card; on the card, its page and the e-mail. */
+export const GIFT_CARD_HOW_TO = `Ta kontakt med Seilflygruppa på ${CLUB_REPLY_TO} og oppgi gavekortnummeret, så avtaler vi et tidspunkt. Vi flyr mest fra slutten av april til september/oktober, vanligvis onsdag ettermiddag og i helgene.`;
+
+function giftCardSummary(g: GiftCard): string {
+  return [
+    `Til: ${g.recipientName}`,
+    `Tur: ${EXPERIENCES[g.experienceType].label}`,
+    `Gavekortnummer: ${g.code}`,
+    `Betalt: ${formatNok(g.priceOre)}`,
+    `Referanse: ${g.reference}`,
+  ].join("\n");
+}
+
+export async function emailGiftCardPaid(g: GiftCard, token: string) {
+  return sendEmail({
+    to: g.email,
+    replyTo: CLUB_REPLY_TO,
+    subject: `Gavekort: ${EXPERIENCES[g.experienceType].label} til ${g.recipientName}`,
+    text: `Hei ${g.buyerName}!
+
+Takk for at du gir bort en opplevelsestur med seilfly. Betalingen er gjennomført i Vipps, og gavekortet er klart.
+
+${giftCardSummary(g)}
+
+Åpne og skriv ut gavekortet her:
+${giftCardUrl(token)}
+
+Slik bruker mottakeren gavekortet:
+${GIFT_CARD_HOW_TO}
+
+Gavekortet har ingen utløpsdato.${CLUB_SIGNATURE}`,
+  });
+}
+
+export async function emailGiftCardRefunded(g: GiftCard) {
+  return sendEmail({
+    to: g.email,
+    replyTo: CLUB_REPLY_TO,
+    subject: `Gavekort refundert: ${EXPERIENCES[g.experienceType].label}`,
+    text: `Hei ${g.buyerName}!
+
+Gavekortet ${g.code} til ${g.recipientName} er kansellert, og ${formatNok(g.refundedOre)} er refundert i Vipps. Det kan ta noen virkedager før pengene er tilbake på kontoen din.
+
+Gavekortet kan ikke lenger brukes.${CLUB_SIGNATURE}`,
+  });
+}
+
+/** Tells the booking admins that a gift card was sold. */
+export async function emailAdminGiftCardSold(g: GiftCard) {
+  if (!env.BOOKING_ADMIN_EMAIL) return true;
+  const delivery = staffDelivery([env.BOOKING_ADMIN_EMAIL]);
+  return sendEmail({
+    to: delivery.to,
+    subject: `[Opplevelsestur] Gavekort solgt: ${EXPERIENCES[g.experienceType].label} til ${g.recipientName}`,
+    text: `${delivery.note}Et gavekort uten dato er solgt og betalt i Vipps.
+
+${giftCardSummary(g)}
+Kjøper: ${g.buyerName}, tlf ${g.phone}, ${g.email}
+
+Mottakeren tar kontakt med klubben for å avtale tidspunkt og oppgir gavekortnummeret. Merk gavekortet som brukt i administrasjonen når turen er avtalt:
+${absoluteUrl("/admin/booking")}
+
+Denne e-posten er sendt automatisk fra bookingsystemet til Drammen Flyklubb.`,
+  });
 }

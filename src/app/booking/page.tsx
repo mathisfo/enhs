@@ -45,6 +45,17 @@ export default function BookingPage() {
             passasjeren og betal med Vipps. Turen flys sammen med en erfaren
             instruktør fra Drammen Flyklubb.
           </p>
+          <p className="mt-4 rounded-lg bg-[#f0e8dc] px-4 py-3 text-sm leading-6">
+            <span className="font-semibold">Skal turen være en gave?</span> Vet
+            du ikke dagen ennå, kan du
+            <Link
+              href="/booking/gavekort"
+              className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+            >
+              kjøpe et gavekort uten dato
+            </Link>
+            og skrive det ut selv.
+          </p>
           <ul className="mt-6 grid gap-2 text-sm text-[#4f5a54] sm:grid-cols-2">
             {facts.map((fact) => (
               <li key={fact} className="flex gap-3">
@@ -87,15 +98,15 @@ export default function BookingPage() {
               Gi bort en tur?
             </h2>
             <p className="mt-2">
-              Skriv i kommentarfeltet at turen er en gave. Vil du heller gi et
-              gavekort uten fast dato, finner du fremgangsmåten under{" "}
+              Skriv i kommentarfeltet at turen er en gave. Vet du ikke dagen,
+              kan du{" "}
               <Link
-                href="/gave#sporsmal"
+                href="/booking/gavekort"
                 className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
               >
-                gavekort
-              </Link>
-              . Les mer om turene på{" "}
+                kjøpe et gavekort uten dato
+              </Link>{" "}
+              som du kan skrive ut. Les mer om turene på{" "}
               <Link
                 href="/gave/seilfly/opplevelsestur"
                 className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
