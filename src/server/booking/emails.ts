@@ -68,7 +68,7 @@ Administrer bookingen din (endre opplysninger, legg til kommentar eller avbestil
 ${manageUrl(token)}
 Du må oppgi e-postadressen ${b.email} for å åpne bookingen.
 
-Du kan endre, flytte eller avbestille turen frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Senere kan du bare avbestille, uten refusjon, frem til kl. 20 dagen før.${CLUB_SIGNATURE}`,
+Du kan endre, flytte eller avbestille turen frem til ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før. Senere gis det ikke refusjon.${CLUB_SIGNATURE}`,
   });
 }
 

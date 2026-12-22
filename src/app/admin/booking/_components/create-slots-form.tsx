@@ -80,7 +80,7 @@ export function CreateSlotsForm({ selectedDay }: { selectedDay: string }) {
       <h2 className="text-xl font-semibold">Frigi nye slots</h2>
       <p className="mt-1 text-sm text-[#4f5a54]">
         Velg dato og klokkeslett. Vakthavende ASL får listen over passasjerer på
-        e-post kvelden før, når bookingen har stengt kl. 20.
+        e-post kvelden før.
       </p>
 
       <form

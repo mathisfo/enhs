@@ -1,5 +1,6 @@
 import {
-  BOOKING_CLOSES_DAY_BEFORE_AT,
+  BOOKING_LOCKS_DAY_BEFORE_AT,
+  BOOKING_MIN_DAYS_AHEAD,
   canCustomerCancel,
   GIFT_CARD_VALID_YEARS,
 } from "./config";
@@ -11,19 +12,23 @@ export function shiftDateKey(key: string, days: number): string {
   return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10);
 }
 
-/** When booking closes for a slot: 20:00 Oslo time the day before. */
-export function bookingClosesAt(slotStartsAt: Date): Date {
+/** When a customer's booking locks: 20:00 Oslo time the day before. */
+export function bookingLocksAt(slotStartsAt: Date): Date {
   return osloToUtc(
     shiftDateKey(osloDateKey(slotStartsAt), -1),
-    BOOKING_CLOSES_DAY_BEFORE_AT,
+    BOOKING_LOCKS_DAY_BEFORE_AT,
   );
 }
 
+/** Whether a slot can still be booked: not today or tomorrow (Oslo dates). */
 export function isWithinBookingWindow(
   slotStartsAt: Date,
   now: Date = new Date(),
 ): boolean {
-  return now < bookingClosesAt(slotStartsAt);
+  return (
+    osloDateKey(slotStartsAt) >=
+    shiftDateKey(osloDateKey(now), BOOKING_MIN_DAYS_AHEAD)
+  );
 }
 
 /**
@@ -39,7 +44,7 @@ export function customerChangeWindow(
   now: Date = new Date(),
 ): CustomerChangeWindow {
   if (canCustomerCancel(slotStartsAt, now)) return "free";
-  if (now < bookingClosesAt(slotStartsAt)) return "lateCancelOnly";
+  if (now < bookingLocksAt(slotStartsAt)) return "lateCancelOnly";
   return "locked";
 }
 

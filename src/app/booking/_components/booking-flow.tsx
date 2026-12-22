@@ -82,7 +82,10 @@ export function BookingFlow() {
   const daySlots = useMemo(
     () =>
       selectedDate
-        ? slots.filter((slot) => osloDateKey(slot.startsAt) === selectedDate)
+        ? slots.filter(
+            (slot) =>
+              slot.bookable && osloDateKey(slot.startsAt) === selectedDate,
+          )
         : [],
     [slots, selectedDate],
   );
@@ -166,11 +169,7 @@ export function BookingFlow() {
                 <ul className="mt-4 flex flex-col gap-3">
                   {daySlots.map((slot) => {
                     const isSelected = slot.id === selectedSlotId;
-                    const status = slot.bookable
-                      ? remainingLabel(slot.remaining)
-                      : slot.remaining === 0
-                        ? "Fullt"
-                        : "Stengt for booking";
+                    const status = remainingLabel(slot.remaining);
                     return (
                       <li key={slot.id}>
                         <button
@@ -230,8 +229,7 @@ export function BookingFlow() {
             <div className="flex flex-col gap-3">
               <h2 className="text-xl font-semibold">Velg en dag</h2>
               <p className="text-sm leading-6 text-[#4f5a54]">
-                Dager med ledige plasser er markert i kalenderen. Velg en dag
-                for å se tidspunktene.
+                Velg en grønn dag i kalenderen.
               </p>
             </div>
           ) : (
@@ -240,9 +238,7 @@ export function BookingFlow() {
                 Ingen ledige tider denne måneden
               </h2>
               <p className="text-sm leading-6 text-[#4f5a54]">
-                Vi legger ut nye tidspunkter fortløpende gjennom sesongen, når
-                vi vet at instruktører og fly er tilgjengelige. Prøv neste
-                måned, eller ta kontakt så hjelper vi deg å finne et tidspunkt.
+                Prøv neste måned, eller ta kontakt med oss.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <button

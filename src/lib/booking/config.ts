@@ -13,13 +13,17 @@ export const BOOKING_TIME_ZONE = "Europe/Oslo";
 export const CUSTOMER_CANCELLATION_LIMIT_HOURS = 48;
 
 /**
- * New bookings close at this Oslo time on the day before the flight, when the
- * duty pilot (ASL) gets the list of tomorrow's passengers.
+ * The first day customers can book is this many days ahead (Oslo dates):
+ * today and tomorrow can't be booked, so the passenger list the duty pilot
+ * (ASL) gets the evening before is final.
  */
-export const BOOKING_CLOSES_DAY_BEFORE_AT = "20:00";
+export const BOOKING_MIN_DAYS_AHEAD = 2;
 
-/** The booking deadline as told to customers. */
-export const BOOKING_CLOSES_TEXT = "Booking stenger kl. 20.00 dagen før turen.";
+/**
+ * A customer's booking locks at this Oslo time the day before the flight,
+ * when the ASL gets tomorrow's passenger list.
+ */
+export const BOOKING_LOCKS_DAY_BEFORE_AT = "20:00";
 
 /**
  * How long an unpaid booking reserves its seat. Vipps payments expire after

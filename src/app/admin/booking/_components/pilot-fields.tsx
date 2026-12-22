@@ -51,7 +51,7 @@ export function PilotFields({
         Vakthavende ASL
         <span className="block text-xs font-normal text-[#6f7d72]">
           Velg én eller flere ansvarlige seilflygere. Alle valgte får listen
-          over passasjerer på e-post kvelden før etter kl. 20.
+          over passasjerer på e-post kvelden før.
         </span>
       </legend>
 

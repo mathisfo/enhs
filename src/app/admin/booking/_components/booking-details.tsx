@@ -242,8 +242,8 @@ function BookingEditForm({ booking }: { booking: BookingDetail }) {
         />
       </label>
       <p className="text-xs text-[#6f7d72]">
-        Kunden og ASL varsles ikke automatisk. Etter kl. 20 kvelden før kan du
-        sende ASL ny oversikt med knappen ved datoen.
+        Kunden og ASL varsles ikke automatisk. Har ASL fått passasjerlisten, kan
+        du sende ny oversikt med knappen ved datoen.
       </p>
       <Notice notice={notice} onClose={clear} />
       <button

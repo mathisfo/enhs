@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  bookingClosesAt,
+  bookingLocksAt,
   customerChangeWindow,
   giftCardValidUntilKey,
   isGiftCardExpired,
@@ -66,23 +66,28 @@ void describe("cancellation and booking windows", () => {
     );
   });
 
-  void it("closes booking at 20:00 Oslo time the day before", () => {
-    // Summer (UTC+2): 20:00 Oslo on 9 June is 18:00 UTC.
+  void it("can't be booked today or tomorrow", () => {
+    // The slot is Wednesday 10 June; Monday 8 June is the last day to book.
     assert.equal(
-      bookingClosesAt(start).toISOString(),
-      "2026-06-09T18:00:00.000Z",
-    );
-    assert.equal(
-      isWithinBookingWindow(start, new Date("2026-06-09T17:59:00Z")),
+      isWithinBookingWindow(start, new Date("2026-06-08T21:59:00Z")),
       true,
     );
+    // 00:00 Tuesday in Oslo (22:00 UTC Monday): the slot is tomorrow.
     assert.equal(
-      isWithinBookingWindow(start, new Date("2026-06-09T18:00:00Z")),
+      isWithinBookingWindow(start, new Date("2026-06-08T22:00:00Z")),
       false,
     );
-    // Winter (UTC+1), and a slot just after midnight still closes the day before.
+  });
+
+  void it("locks the customer's booking at 20:00 Oslo time the day before", () => {
+    // Summer (UTC+2): 20:00 Oslo on 9 June is 18:00 UTC.
     assert.equal(
-      bookingClosesAt(new Date("2026-01-01T00:30:00+01:00")).toISOString(),
+      bookingLocksAt(start).toISOString(),
+      "2026-06-09T18:00:00.000Z",
+    );
+    // Winter (UTC+1), and a slot just after midnight locks the day before.
+    assert.equal(
+      bookingLocksAt(new Date("2026-01-01T00:30:00+01:00")).toISOString(),
       "2025-12-31T19:00:00.000Z",
     );
   });

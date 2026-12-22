@@ -151,10 +151,6 @@ export function GiftCardForm() {
 
       <fieldset className="flex flex-col gap-4">
         <legend className="text-xl font-semibold">3. Deg som kjøper</legend>
-        <p className="-mt-1 text-sm leading-6 text-[#4f5a54]">
-          Vi sender kvittering og lenken til gavekortet til e-postadressen du
-          oppgir.
-        </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-2 text-sm font-semibold sm:col-span-2">
             Navn
@@ -233,22 +229,13 @@ export function GiftCardForm() {
               {formatNok(selected.priceOre)}
             </span>
           </div>
-          <ul className="mt-4 flex flex-col gap-1.5 text-sm leading-6 text-white/75">
-            <li>
-              Beløpet trekkes i Vipps med en gang, og du får gavekortet på
-              e-post.
-            </li>
-            <li>Gavekortet kan skrives ut og er gyldig i ett år.</li>
-            <li>
-              Mottakeren tar kontakt med flyklubben for å avtale tidspunkt.
-            </li>
-          </ul>
+          <p className="mt-4 text-sm leading-6 text-white/75">
+            Beløpet trekkes med en gang. Du får gavekortet på e-post.
+          </p>
         </div>
 
         <p className="text-sm leading-6 text-[#4f5a54]">
-          Passasjeren må veie maks {MAX_PASSENGER_WEIGHT_KG} kg, være under ca.
-          2 meter høy, være edru og i normalt god fysisk form. Akrobatikk krever
-          i tillegg at kroppen tåler større påkjenninger.
+          Maks {MAX_PASSENGER_WEIGHT_KG} kg per passasjer.
         </p>
 
         <label className="flex items-start gap-3 text-sm leading-6">

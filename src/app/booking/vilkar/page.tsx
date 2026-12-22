@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/app/_components/site-header";
 import {
-  BOOKING_CLOSES_TEXT,
   CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
   formatNok,
@@ -33,7 +32,7 @@ const sections: { id?: string; title: string; items: string[] }[] = [
       `Du booker ved å velge et ledig tidspunkt og betale med Vipps. Prisen er ${formatNok(EXPERIENCES.STANDARD.priceOre)} for standard opplevelsestur og ${formatNok(EXPERIENCES.AEROBATIC.priceOre)} for opplevelsestur med akrobatikk.`,
       "Når du betaler, blir beløpet reservert på kontoen din i Vipps. Beløpet trekkes først når turen er gjennomført.",
       `Bookingen er bekreftet når betalingen er godkjent i Vipps. Plassen holdes av i inntil ${PAYMENT_HOLD_MINUTES} minutter mens du fullfører betalingen; fullføres den ikke, frigis plassen.`,
-      BOOKING_CLOSES_TEXT,
+      "Du kan ikke booke turer i dag eller i morgen.",
       "Du får bekreftelse på e-post med en lenke der du kan se, endre og avbestille bookingen.",
     ],
   },
@@ -42,7 +41,7 @@ const sections: { id?: string; title: string; items: string[] }[] = [
     items: [
       `Du kan endre opplysninger, endre tidspunkt og avbestille selv mer enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Avbestiller du innen fristen, får du hele beløpet tilbake.`,
       `Senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen kan bookingen ikke endres. Du kan fortsatt avbestille, men da gis det ikke refusjon, med mindre turen avlyses på grunn av vær eller av klubben.`,
-      "Fra kl. 20.00 dagen før turen er bookingen låst og kan ikke avbestilles på nettsiden.",
+      "Kvelden før turen låses bookingen og kan ikke lenger avbestilles på nettsiden.",
       "Møter du ikke opp til avtalt tid uten å ha avbestilt, gis det ikke refusjon.",
     ],
   },
