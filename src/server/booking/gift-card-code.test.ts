@@ -22,6 +22,9 @@ void describe("gift card code", () => {
   });
 
   void it("tells gift card payments from bookings", () => {
+    assert.equal(isGiftCardReference("seilfly-gave-0a1b2c3d4e5f"), true);
+    assert.equal(isGiftCardReference("seilfly-20261222-2757dda758"), false);
+    // References from before they were marked with the group.
     assert.equal(isGiftCardReference("enhs-gave-0a1b2c3d4e5f"), true);
     assert.equal(isGiftCardReference("enhs-20261222-2757dda758"), false);
   });

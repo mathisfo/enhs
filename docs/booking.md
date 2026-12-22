@@ -52,9 +52,13 @@ For dem som vil gi bort en tur uten å vite dagen (`/booking/gavekort`):
 5. Admin kan **refundere** et ubrukt gavekort (for eksempel ved angrerett innen 14 dager). Kjøperen
    får e-post om det.
 
-Gavekort ligger i en egen tabell (`GiftCard`) og har Vipps-referanser som starter med `enhs-gave-`,
+Gavekort ligger i en egen tabell (`GiftCard`) og har Vipps-referanser som starter med `seilfly-gave-`,
 så webhooken og cron vet om det er en booking eller et gavekort. Lenken til gavekortet er signert
 for gavekort og kan ikke åpne en booking.
+
+I Vipps starter referansen med `seilfly-` (`seilfly-20261222-…` for bookinger, `seilfly-gave-…` for
+gavekort), og teksten med «Seilfly:», så kassereren ser hvilken gruppe kjøpet gjelder. Skal flere
+grupper selge, bør hver få sitt eget salgssted i Vipps.
 
 ## Oppsett
 

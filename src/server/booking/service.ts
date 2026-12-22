@@ -115,9 +115,13 @@ async function addEvent(
   });
 }
 
+/**
+ * The Vipps reference, which the treasurer sees in Vipps. It starts with the
+ * group that sells the trip, so glider sales are easy to tell apart.
+ */
 function newReference(startsAt: Date): string {
   const date = osloDateKey(startsAt).replaceAll("-", "");
-  return `enhs-${date}-${randomBytes(5).toString("hex")}`;
+  return `seilfly-${date}-${randomBytes(5).toString("hex")}`;
 }
 
 function tokenFor(b: Pick<Booking, "id" | "tokenVersion">) {
@@ -357,7 +361,7 @@ export async function createBooking(input: CreateBookingInput) {
     const { redirectUrl } = await getPaymentProvider().createPayment({
       reference: booking.reference,
       amountOre: booking.priceOre,
-      description: `${experience.label} ${formatOsloDateTime(booking.slot.startsAt)}`,
+      description: `Seilfly: ${experience.label} ${formatOsloDateTime(booking.slot.startsAt)}`,
       returnUrl: absoluteUrl(
         `/booking/administrer?token=${encodeURIComponent(token)}&fra=vipps`,
       ),
