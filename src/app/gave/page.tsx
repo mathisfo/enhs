@@ -184,7 +184,18 @@ export default function GiftPage() {
             Flyklubb kan du gi bort alt fra en stille seilflytur over Hokksund
             til en motorflyopplevelse der mottakeren får kjenne på pilotdrømmen.
           </p>
+          <p className="mt-4 text-lg leading-8 text-[#4f5a54]">
+            Seilflyturen kjøper du som gavekort uten fast dato: betal med Vipps,
+            skriv ut gavekortet og gi det bort. Mottakeren avtaler tidspunkt med
+            oss.
+          </p>
           <div className="mt-8 flex flex-wrap gap-3 text-sm font-semibold">
+            <Link
+              href="/booking/gavekort"
+              className="rounded-full bg-[#c55f3b] px-6 py-3 text-white transition hover:bg-[#ab5032]"
+            >
+              Kjøp gavekort på seilflytur
+            </Link>
             <a
               href="#opplevelser"
               className="rounded-full bg-[#13251f] px-6 py-3 text-white transition hover:bg-[#273a33]"

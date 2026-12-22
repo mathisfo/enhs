@@ -142,6 +142,58 @@ export default function Home() {
       </section>
 
       <section
+        id="gavekort"
+        className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 lg:pt-24"
+      >
+        <div className="grid overflow-hidden rounded-lg bg-[#13251f] text-white shadow-sm lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-14">
+            <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
+              <T text={{ nb: "Gavekort", en: "Gift card" }} />
+            </p>
+            <h2 className="mt-4 text-3xl leading-tight font-semibold sm:text-5xl">
+              <T
+                text={{
+                  nb: "Gi bort en opplevelsestur med seilfly",
+                  en: "Give a glider flight as a gift",
+                }}
+              />
+            </h2>
+            <p className="mt-5 max-w-xl text-lg leading-8 text-white/75">
+              <T
+                text={{
+                  nb: "Kjøp gavekort uten fast dato, betal med Vipps og skriv det ut selv. Mottakeren avtaler tidspunkt med klubben når det passer. Gavekortet har ingen utløpsdato.",
+                  en: "Buy a gift card without a fixed date, pay with Vipps and print it yourself. The recipient agrees a time with the club when it suits them. The gift card does not expire.",
+                }}
+              />
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3 text-sm font-semibold">
+              <Link
+                href="/booking/gavekort"
+                className="rounded-full bg-[#c55f3b] px-6 py-3 text-white transition hover:bg-[#ab5032]"
+              >
+                <T text={{ nb: "Kjøp gavekort", en: "Buy a gift card" }} />
+              </Link>
+              <Link
+                href="/booking"
+                className="rounded-full border border-white/25 px-6 py-3 text-white transition hover:border-white/60"
+              >
+                <T text={{ nb: "Book tidspunkt", en: "Book a time" }} />
+              </Link>
+            </div>
+          </div>
+          <div className="relative min-h-[260px] lg:min-h-[420px]">
+            <Image
+              src="/dw-i-lufta.jpg"
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section
         id="klubben"
         className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:py-28"
       >

@@ -230,6 +230,12 @@ export default function GlidingPage() {
             >
               Book opplevelsestur
             </Link>
+            <Link
+              href="/booking/gavekort"
+              className="rounded-full border border-[#13251f]/20 px-6 py-3 text-[#19201d] transition hover:border-[#13251f]/50"
+            >
+              Kjøp gavekort
+            </Link>
           </div>
         </div>
       </section>

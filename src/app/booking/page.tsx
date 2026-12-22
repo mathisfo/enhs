@@ -45,17 +45,6 @@ export default function BookingPage() {
             passasjeren og betal med Vipps. Turen flys sammen med en erfaren
             instruktør fra Drammen Flyklubb.
           </p>
-          <p className="mt-4 rounded-lg bg-[#f0e8dc] px-4 py-3 text-sm leading-6">
-            <span className="font-semibold">Skal turen være en gave?</span> Vet
-            du ikke dagen ennå, kan du
-            <Link
-              href="/booking/gavekort"
-              className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
-            >
-              kjøpe et gavekort uten dato
-            </Link>
-            og skrive det ut selv.
-          </p>
           <ul className="mt-6 grid gap-2 text-sm text-[#4f5a54] sm:grid-cols-2">
             {facts.map((fact) => (
               <li key={fact} className="flex gap-3">
@@ -67,7 +56,52 @@ export default function BookingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:pb-24">
+      <section
+        aria-label="Velg hvordan du vil kjøpe"
+        className="mx-auto grid max-w-7xl gap-4 px-5 pb-10 sm:px-8 md:grid-cols-2"
+      >
+        <div className="flex flex-col rounded-lg border border-black/10 bg-white/70 p-6 shadow-sm sm:p-8">
+          <p className="text-sm font-semibold tracking-[0.22em] text-[#6f7d72] uppercase">
+            Vet du dagen?
+          </p>
+          <h2 className="mt-3 text-2xl font-semibold sm:text-3xl">
+            Book et tidspunkt
+          </h2>
+          <p className="mt-3 leading-7 text-[#4f5a54]">
+            Velg dag og tidspunkt i kalenderen. Beløpet reserveres i Vipps og
+            trekkes først når turen er gjennomført.
+          </p>
+          <a
+            href="#kalender"
+            className="mt-6 w-fit rounded-full border border-[#13251f]/20 px-6 py-3 text-sm font-semibold transition hover:border-[#13251f]/50"
+          >
+            Velg tidspunkt
+          </a>
+        </div>
+        <div className="flex flex-col rounded-lg bg-[#13251f] p-6 text-white shadow-sm sm:p-8">
+          <p className="text-sm font-semibold tracking-[0.22em] text-white/55 uppercase">
+            Skal turen være en gave?
+          </p>
+          <h2 className="mt-3 text-2xl font-semibold sm:text-3xl">
+            Kjøp gavekort uten dato
+          </h2>
+          <p className="mt-3 leading-7 text-white/75">
+            Betal nå, skriv ut gavekortet og gi det bort. Mottakeren avtaler
+            tidspunkt med flyklubben når det passer. Ingen utløpsdato.
+          </p>
+          <Link
+            href="/booking/gavekort"
+            className="mt-6 w-fit rounded-full bg-[#c55f3b] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#ab5032]"
+          >
+            Kjøp gavekort
+          </Link>
+        </div>
+      </section>
+
+      <section
+        id="kalender"
+        className="mx-auto max-w-7xl scroll-mt-24 px-5 pb-16 sm:px-8 lg:pb-24"
+      >
         <BookingFlow />
       </section>
 
