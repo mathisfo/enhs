@@ -137,7 +137,7 @@ ingen egne passord i databasen.
 2. Provideren sjekker dem med `POST /login-checks` med **innloggingsnøkkelen**. Den svarer bare
    ja/nei og MyWebLog-bruker-id, og godtar bare aktive medlemmer av klubben.
 3. Medlemsnummeret hentes med `GET /users/{id}` med den vanlige nøkkelen (Users, lesetilgang).
-4. Bare medlemsnumre i `MY_WEBLOG_ADMIN_MEMBER_NUMBERS` slipper inn (standard `135290,132420`,
+4. Bare medlemsnumre i `MY_WEBLOG_ADMIN_MEMBER_NUMBERS` slipper inn (standard `135290,132420,121337`,
    satt i `src/server/auth/admin-access.ts`). Andre medlemmer får «ingen tilgang», og det lagres
    ingenting om dem.
 5. For admins lagres en `User` med `myweblogUserId`, `memberNumber`, navn og rollen `ADMIN`.
