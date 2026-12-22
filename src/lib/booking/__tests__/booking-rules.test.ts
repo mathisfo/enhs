@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  bookingClosesAt,
+  bookingLocksAt,
   customerChangeWindow,
+  giftCardValidUntilKey,
+  isGiftCardExpired,
   isWithinBookingWindow,
 } from "../booking-window";
 import { canCustomerCancel } from "../config";
@@ -64,23 +66,28 @@ void describe("cancellation and booking windows", () => {
     );
   });
 
-  void it("closes booking at 20:00 Oslo time the day before", () => {
-    // Summer (UTC+2): 20:00 Oslo on 9 June is 18:00 UTC.
+  void it("can't be booked today or tomorrow", () => {
+    // The slot is Wednesday 10 June; Monday 8 June is the last day to book.
     assert.equal(
-      bookingClosesAt(start).toISOString(),
-      "2026-06-09T18:00:00.000Z",
-    );
-    assert.equal(
-      isWithinBookingWindow(start, new Date("2026-06-09T17:59:00Z")),
+      isWithinBookingWindow(start, new Date("2026-06-08T21:59:00Z")),
       true,
     );
+    // 00:00 Tuesday in Oslo (22:00 UTC Monday): the slot is tomorrow.
     assert.equal(
-      isWithinBookingWindow(start, new Date("2026-06-09T18:00:00Z")),
+      isWithinBookingWindow(start, new Date("2026-06-08T22:00:00Z")),
       false,
     );
-    // Winter (UTC+1), and a slot just after midnight still closes the day before.
+  });
+
+  void it("locks the customer's booking at 20:00 Oslo time the day before", () => {
+    // Summer (UTC+2): 20:00 Oslo on 9 June is 18:00 UTC.
     assert.equal(
-      bookingClosesAt(new Date("2026-01-01T00:30:00+01:00")).toISOString(),
+      bookingLocksAt(start).toISOString(),
+      "2026-06-09T18:00:00.000Z",
+    );
+    // Winter (UTC+1), and a slot just after midnight locks the day before.
+    assert.equal(
+      bookingLocksAt(new Date("2026-01-01T00:30:00+01:00")).toISOString(),
       "2025-12-31T19:00:00.000Z",
     );
   });
@@ -112,6 +119,40 @@ void describe("customerChangeWindow", () => {
     assert.equal(
       customerChangeWindow(start, new Date("2026-06-09T18:00:00Z")),
       "locked",
+    );
+  });
+});
+
+void describe("gift card validity", () => {
+  void it("is valid until the same date a year later, in Oslo time", () => {
+    // 23:30 UTC on 31 Dec is already 1 January in Oslo.
+    assert.equal(
+      giftCardValidUntilKey(new Date("2026-12-31T23:30:00Z")),
+      "2028-01-01",
+    );
+    assert.equal(
+      giftCardValidUntilKey(new Date("2026-06-15T10:00:00Z")),
+      "2027-06-15",
+    );
+  });
+
+  void it("uses 28 February for a card bought on 29 February", () => {
+    assert.equal(
+      giftCardValidUntilKey(new Date("2028-02-29T12:00:00Z")),
+      "2029-02-28",
+    );
+  });
+
+  void it("expires at midnight Oslo time after the last day", () => {
+    const paid = new Date("2026-06-15T10:00:00Z");
+    // 16 June 2027 00:00 in Oslo is 15 June 22:00 UTC (summer time).
+    assert.equal(
+      isGiftCardExpired(paid, new Date("2027-06-15T21:59:00Z")),
+      false,
+    );
+    assert.equal(
+      isGiftCardExpired(paid, new Date("2027-06-15T22:00:00Z")),
+      true,
     );
   });
 });

@@ -8,13 +8,15 @@ import { AttentionPanel } from "./attention-panel";
 import { BookingsTable } from "./bookings-table";
 import { CreateSlotsForm } from "./create-slots-form";
 import { DayPanel } from "./day-panel";
+import { GiftCardsPanel } from "./gift-cards-panel";
 import { MonthCalendar } from "./month-calendar";
 
-type View = "calendar" | "bookings";
+type View = "calendar" | "bookings" | "giftCards";
 
 const VIEWS: { key: View; label: string }[] = [
   { key: "calendar", label: "Kalender og slots" },
   { key: "bookings", label: "Alle bookinger" },
+  { key: "giftCards", label: "Gavekort" },
 ];
 
 export function BookingDashboard() {
@@ -76,9 +78,17 @@ export function BookingDashboard() {
           </div>
           <DayPanel day={selectedDay} />
         </div>
-      ) : (
+      ) : view === "bookings" ? (
         <div role="tabpanel" id="panel-bookings" aria-labelledby="tab-bookings">
           <BookingsTable />
+        </div>
+      ) : (
+        <div
+          role="tabpanel"
+          id="panel-giftCards"
+          aria-labelledby="tab-giftCards"
+        >
+          <GiftCardsPanel />
         </div>
       )}
     </div>

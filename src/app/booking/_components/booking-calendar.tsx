@@ -96,38 +96,28 @@ export function BookingCalendar({
               const isPast = dayKey < todayKey;
               const isSelected = dayKey === selectedDate;
               const isToday = dayKey === todayKey;
-              const hasSlots = !!summary && !isPast;
-              const bookable = hasSlots && summary.bookableSlots > 0;
+              // Only days that can be booked are clickable. Others (today,
+              // tomorrow, full or not open) are just shown greyed out.
+              const bookable =
+                !isPast && !!summary && summary.bookableSlots > 0;
               const dayNumber = Number(dayKey.slice(8));
-
-              let status = "";
-              if (hasSlots) {
-                if (bookable) {
-                  status =
-                    summary.freeSeats === 1
-                      ? "1 ledig"
-                      : `${summary.freeSeats} ledige`;
-                } else {
-                  status = summary.full ? "Fullt" : "Stengt";
-                }
-              }
+              const status = !summary
+                ? ""
+                : summary.freeSeats === 1
+                  ? "1 ledig"
+                  : `${summary.freeSeats} ledige`;
 
               const base =
                 "flex aspect-square min-h-11 flex-col items-center justify-center rounded-md text-sm transition sm:aspect-[4/3]";
-              let tone = "text-[#19201d]/35";
-              if (bookable) {
-                tone = isSelected
+              const tone = !bookable
+                ? "text-[#19201d]/35"
+                : isSelected
                   ? "bg-[#13251f] text-white shadow-sm"
                   : "bg-[#13251f]/10 font-semibold text-[#13251f] hover:bg-[#13251f]/20";
-              } else if (hasSlots) {
-                tone = isSelected
-                  ? "bg-[#4f5a54] text-white"
-                  : "bg-black/[0.04] text-[#6f7d72] hover:bg-black/[0.08]";
-              }
 
               return (
                 <div key={dayKey}>
-                  {hasSlots ? (
+                  {bookable ? (
                     <button
                       type="button"
                       onClick={() => onSelectDate(dayKey)}
@@ -142,11 +132,7 @@ export function BookingCalendar({
                       </span>
                       <span
                         className={`mt-1 text-[10px] leading-none font-medium sm:text-xs ${
-                          bookable && !isSelected
-                            ? "text-[#13251f]/75"
-                            : !bookable && !isSelected
-                              ? "text-[#c55f3b]"
-                              : ""
+                          isSelected ? "" : "text-[#13251f]/75"
                         }`}
                       >
                         {status}
@@ -169,27 +155,6 @@ export function BookingCalendar({
             })}
           </div>
         ))}
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#4f5a54]">
-        <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="h-3 w-3 rounded-sm bg-[#13251f]/15"
-          />
-          Ledige plasser
-        </span>
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-3 w-3 rounded-sm bg-black/10" />
-          Fullt / stengt for booking
-        </span>
-        <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="h-3 w-3 rounded-sm ring-2 ring-[#c55f3b]/60"
-          />
-          I dag
-        </span>
       </div>
     </div>
   );

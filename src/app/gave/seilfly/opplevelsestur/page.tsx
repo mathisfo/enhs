@@ -69,19 +69,25 @@ const experienceQuestions: FrequentlyAskedQuestion[] = [
     question: "Kan jeg kjøpe et gavekort uten å velge dato nå?",
     answer: (
       <>
-        Ja. Send en e-post til{" "}
+        Ja.{" "}
+        <Link
+          href="/booking/gavekort"
+          className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
+        >
+          Kjøp gavekortet her
+        </Link>{" "}
+        og betal med Vipps. Beløpet trekkes med en gang, og du får et gavekort
+        på e-post som du kan skrive ut. Gavekortet er gyldig i ett år.
+        Mottakeren tar kontakt med{" "}
         <a
           href={`mailto:${GLIDER_GROUP_EMAIL}`}
           className="font-semibold underline underline-offset-2 hover:text-[#c55f3b]"
         >
           {GLIDER_GROUP_EMAIL}
         </a>{" "}
-        med navnet som skal stå på gavekortet, type tur (standard eller
-        akrobatikk, gjerne flere turer), og navn, adresse, e-post og
-        telefonnummer til den som betaler. Du får et digitalt, printbart
-        gavekort og faktura på e-post. Gavekortet har ingen utløpsdato, og
-        mottakeren avtaler tidspunkt selv. Oppgi gavekortnummeret når turen skal
-        avtales.
+        og oppgir gavekortnummeret for å avtale tidspunkt. Vil du kjøpe flere
+        turer på én gang, kan du kjøpe ett gavekort per tur eller ta kontakt med
+        oss.
       </>
     ),
   },
@@ -153,10 +159,16 @@ export default function GliderExperienceGiftPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3 text-sm font-semibold">
             <Link
-              href="/booking"
+              href="/booking/gavekort"
               className="rounded-full bg-[#13251f] px-6 py-3 text-white transition hover:bg-[#273a33]"
             >
-              Book opplevelsestur
+              Kjøp gavekort
+            </Link>
+            <Link
+              href="/booking"
+              className="rounded-full border border-[#13251f]/20 px-6 py-3 text-[#19201d] transition hover:border-[#13251f]/50"
+            >
+              Book tidspunkt
             </Link>
             <a
               href="mailto:seilfly.drammenflyklubb@gmail.com"

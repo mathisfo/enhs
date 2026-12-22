@@ -6,7 +6,7 @@ import {
   shiftDateKey,
 } from "@/lib/booking/booking-window";
 import {
-  BOOKING_CLOSES_DAY_BEFORE_AT,
+  BOOKING_LOCKS_DAY_BEFORE_AT,
   canCustomerCancel,
   CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
@@ -304,7 +304,7 @@ export async function createBooking(input: CreateBookingInput) {
     if (!isWithinBookingWindow(slot.startsAt, now)) {
       throw new BookingError(
         "CONFLICT",
-        "Det er for sent å booke dette tidspunktet. Booking stenger kl. 20 dagen før.",
+        "Det er for sent å booke dette tidspunktet.",
       );
     }
     if (input.experienceType === "AEROBATIC" && !slot.allowAerobatic) {
@@ -881,7 +881,7 @@ export async function cancelBookingAsCustomer(token: string, email: string) {
   if (booking.status !== "CONFIRMED" || window === "locked") {
     throw new BookingError(
       "PRECONDITION_FAILED",
-      "Bookingen er låst fra kl. 20 dagen før turen. Ta kontakt med klubben.",
+      "Bookingen kan ikke lenger endres. Ta kontakt med klubben.",
     );
   }
   const late = window === "lateCancelOnly";
@@ -1532,7 +1532,7 @@ export async function runBookingJobs(now = new Date()) {
   // closed (20:00), so the list is final. Earlier runs leave it for later.
   const bookingClosedForTomorrow =
     now >=
-    osloToUtc(shiftDateKey(tomorrowKey, -1), BOOKING_CLOSES_DAY_BEFORE_AT);
+    osloToUtc(shiftDateKey(tomorrowKey, -1), BOOKING_LOCKS_DAY_BEFORE_AT);
   const slots = !bookingClosedForTomorrow
     ? []
     : await db.bookingSlot.findMany({

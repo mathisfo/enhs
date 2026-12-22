@@ -4,13 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 
 import {
-  BOOKING_CLOSES_TEXT,
-  CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCE_TYPES,
   EXPERIENCES,
   formatNok,
   MAX_PASSENGER_WEIGHT_KG,
-  PAYMENT_HOLD_MINUTES,
   type ExperienceTypeKey,
 } from "@/lib/booking/config";
 import { formatOsloDateTime } from "@/lib/booking/oslo-time";
@@ -163,10 +160,6 @@ export function BookingForm({
 
       <fieldset className="flex flex-col gap-4">
         <legend className="text-xl font-semibold">3. Kontaktinformasjon</legend>
-        <p className="-mt-1 text-sm leading-6 text-[#4f5a54]">
-          Vi sender bekreftelse og lenke for å administrere bookingen til
-          e-postadressen du oppgir.
-        </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-2 text-sm font-semibold sm:col-span-2">
             Navn
@@ -286,14 +279,14 @@ export function BookingForm({
           </label>
         </div>
         <label className="flex flex-col gap-2 text-sm font-semibold">
-          Kommentar / opplysninger til piloten
+          Kommentar til piloten (valgfritt)
           <textarea
             name="comment"
             rows={4}
             maxLength={2000}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="F.eks. at turen er en gave, ønsker for turen eller behov piloten bør kjenne til."
+            placeholder="F.eks. at turen er en gave"
             aria-invalid={!!fieldError("comment")}
             aria-describedby={describedBy("comment")}
             className={`${inputClass} resize-y`}
@@ -341,10 +334,7 @@ export function BookingForm({
             </span>
           </div>
           <p className="mt-4 text-sm leading-6 text-white/75">
-            Beløpet reserveres i Vipps når du bestiller, og trekkes først når
-            turen er gjennomført. Avlyses turen på grunn av vær, eller du
-            avbestiller mer enn {CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før,
-            får du hele beløpet tilbake.
+            Beløpet trekkes først når turen er gjennomført.
           </p>
         </div>
 
@@ -359,11 +349,8 @@ export function BookingForm({
             className="mt-1 h-4 w-4 shrink-0 accent-[#13251f]"
           />
           <span>
-            Jeg bekrefter at passasjeren veier maks {MAX_PASSENGER_WEIGHT_KG}{" "}
-            kg, er under ca. 2 meter høy, vil være edru og er i normalt god
-            fysisk form.
-            {experience === "AEROBATIC" &&
-              " Passasjeren tåler i tillegg de ekstra påkjenningene (G-krefter) en akrobatikktur gir."}
+            Passasjeren veier maks {MAX_PASSENGER_WEIGHT_KG} kg, er under ca. 2
+            meter og i normalt god form.
             <FieldError
               id="acceptRequirements-error"
               message={fieldError("acceptRequirements")}
@@ -409,23 +396,17 @@ export function BookingForm({
           </ErrorBox>
         )}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <button
-            type="submit"
-            disabled={busy}
-            className={`${vippsButtonClass} w-full sm:w-auto`}
-          >
-            {redirecting
-              ? "Sender deg til Vipps …"
-              : create.isPending
-                ? "Oppretter booking …"
-                : `Betal med Vipps · ${formatNok(selected.priceOre)}`}
-          </button>
-          <p className="text-xs leading-5 text-[#6f7d72]">
-            Plassen holdes av i {PAYMENT_HOLD_MINUTES} minutter mens du
-            fullfører i Vipps. {BOOKING_CLOSES_TEXT}
-          </p>
-        </div>
+        <button
+          type="submit"
+          disabled={busy}
+          className={`${vippsButtonClass} w-full sm:w-fit`}
+        >
+          {redirecting
+            ? "Sender deg til Vipps …"
+            : create.isPending
+              ? "Oppretter booking …"
+              : `Betal med Vipps · ${formatNok(selected.priceOre)}`}
+        </button>
       </fieldset>
     </form>
   );

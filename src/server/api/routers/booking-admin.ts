@@ -20,6 +20,16 @@ import {
   BookingError,
   updateSlot,
 } from "@/server/booking/service";
+import {
+  adminGiftCardUrl,
+  listGiftCards,
+  redeemGiftCard,
+  refundGiftCard,
+  resendGiftCard,
+  syncGiftCardPayment,
+  unredeemGiftCard,
+  updateGiftCardNote,
+} from "@/server/booking/gift-cards";
 import { getAslPilots } from "@/server/myweblog/asl";
 import { isVippsConfigured } from "@/server/payments";
 import { type Prisma } from "../../../../generated/prisma";
@@ -333,5 +343,53 @@ export const bookingAdminRouter = createTRPCRouter({
       withBookingErrors(() =>
         clearPaymentError(input.id, actorOf(ctx.session.user)),
       ),
+    ),
+
+  // Gavekort uten fast dato --------------------------------------------------
+
+  listGiftCards: adminProcedure.query(async () =>
+    (await listGiftCards()).map((g) => ({ ...g, url: adminGiftCardUrl(g) })),
+  ),
+
+  redeemGiftCard: adminProcedure
+    .input(
+      z.object({ id: z.string(), note: z.string().trim().max(500).nullish() }),
+    )
+    .mutation(({ input }) =>
+      withBookingErrors(() => redeemGiftCard(input.id, input.note ?? null)),
+    ),
+
+  unredeemGiftCard: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(({ input }) =>
+      withBookingErrors(() => unredeemGiftCard(input.id)),
+    ),
+
+  refundGiftCard: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(({ input }) => withBookingErrors(() => refundGiftCard(input.id))),
+
+  resendGiftCard: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(({ input }) => withBookingErrors(() => resendGiftCard(input.id))),
+
+  updateGiftCardNote: adminProcedure
+    .input(
+      z.object({ id: z.string(), note: z.string().trim().max(2000).nullish() }),
+    )
+    .mutation(({ input }) =>
+      withBookingErrors(() => updateGiftCardNote(input.id, input.note ?? null)),
+    ),
+
+  syncGiftCard: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(({ ctx, input }) =>
+      withBookingErrors(async () => {
+        const card = await ctx.db.giftCard.findUnique({
+          where: { id: input.id },
+        });
+        if (!card) throw new BookingError("NOT_FOUND", "Fant ikke gavekortet.");
+        return syncGiftCardPayment(card.reference, { strict: true });
+      }),
     ),
 });

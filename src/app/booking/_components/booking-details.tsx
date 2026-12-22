@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import {
   BOOKING_STATUS_LABELS,
   CANCELLATION_REASON_LABELS,
-  CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
   formatNok,
   MAX_PASSENGER_WEIGHT_KG,
@@ -233,18 +232,14 @@ export function BookingDetails({
 
       {booking.status === "CONFIRMED" && booking.cancelKeepsPayment && (
         <InfoBox>
-          Det er mindre enn {CUSTOMER_CANCELLATION_LIMIT_HOURS} timer til turen,
-          så bookingen kan ikke lenger endres eller flyttes. Du kan fortsatt
-          avbestille frem til kl. 20 dagen før, men da gis det ikke refusjon.
-          Avlyser vi på grunn av vær, får du hele beløpet tilbake.
+          Bookingen kan ikke lenger endres. Avbestiller du nå, får du ikke
+          pengene tilbake.
         </InfoBox>
       )}
       {booking.status === "CONFIRMED" && !booking.canCancel && (
         <InfoBox>
-          Bookingen er låst fra kl. 20 dagen før turen, når vakthavende pilot
-          har fått passasjerlisten. Ta kontakt med klubben på {contactLink} hvis
-          du ikke kan komme. Avlyser vi på grunn av vær, får du hele beløpet
-          tilbake.
+          Bookingen kan ikke lenger endres. Kan du ikke komme, ta kontakt på{" "}
+          {contactLink}.
         </InfoBox>
       )}
 
@@ -377,7 +372,7 @@ function StatusSection({
           booking.cancellationReason === "ADMIN"
             ? "Du får hele beløpet tilbake. Vi håper du vil booke et nytt tidspunkt!"
             : booking.capturedOre > booking.refundedOre
-              ? `Bookingen ble avbestilt senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen, så beløpet på ${formatNok(booking.capturedOre - booking.refundedOre)} refunderes ikke. Ønsker du å fly en annen dag, er du velkommen til å booke på nytt.`
+              ? "Beløpet refunderes ikke."
               : "Ønsker du å fly en annen dag, er du velkommen til å booke på nytt."}
         </p>
         <Link
@@ -672,7 +667,7 @@ function CancelPanel({
         {pending
           ? "Plassen frigis, og ingen betaling blir gjennomført."
           : keepsPayment
-            ? `Turen ${formatOsloDateTime(booking.slot.startsAt)} blir avbestilt. Det er mindre enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer til turen, så du får ikke pengene tilbake: ${formatNok(booking.priceOre)} trekkes i Vipps. Dette kan ikke angres.`
+            ? `Du får ikke pengene tilbake: ${formatNok(booking.priceOre)} trekkes i Vipps.`
             : `Turen ${formatOsloDateTime(booking.slot.startsAt)} blir avbestilt, og hele beløpet på ${formatNok(booking.priceOre)} frigis i Vipps. Dette kan ikke angres.`}
       </p>
       {cancel.error && (

@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/app/_components/site-header";
 import {
-  BOOKING_CLOSES_TEXT,
   CUSTOMER_CANCELLATION_LIMIT_HOURS,
   EXPERIENCES,
   formatNok,
@@ -19,7 +18,7 @@ export const metadata: Metadata = {
 
 const CONTACT_EMAIL = "seilfly.drammenflyklubb@gmail.com";
 
-const sections: { title: string; items: string[] }[] = [
+const sections: { id?: string; title: string; items: string[] }[] = [
   {
     title: "Arrangør",
     items: [
@@ -33,7 +32,7 @@ const sections: { title: string; items: string[] }[] = [
       `Du booker ved å velge et ledig tidspunkt og betale med Vipps. Prisen er ${formatNok(EXPERIENCES.STANDARD.priceOre)} for standard opplevelsestur og ${formatNok(EXPERIENCES.AEROBATIC.priceOre)} for opplevelsestur med akrobatikk.`,
       "Når du betaler, blir beløpet reservert på kontoen din i Vipps. Beløpet trekkes først når turen er gjennomført.",
       `Bookingen er bekreftet når betalingen er godkjent i Vipps. Plassen holdes av i inntil ${PAYMENT_HOLD_MINUTES} minutter mens du fullfører betalingen; fullføres den ikke, frigis plassen.`,
-      BOOKING_CLOSES_TEXT,
+      "Du kan ikke booke turer i dag eller i morgen.",
       "Du får bekreftelse på e-post med en lenke der du kan se, endre og avbestille bookingen.",
     ],
   },
@@ -42,8 +41,20 @@ const sections: { title: string; items: string[] }[] = [
     items: [
       `Du kan endre opplysninger, endre tidspunkt og avbestille selv mer enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen. Avbestiller du innen fristen, får du hele beløpet tilbake.`,
       `Senere enn ${CUSTOMER_CANCELLATION_LIMIT_HOURS} timer før turen kan bookingen ikke endres. Du kan fortsatt avbestille, men da gis det ikke refusjon, med mindre turen avlyses på grunn av vær eller av klubben.`,
-      "Fra kl. 20.00 dagen før turen er bookingen låst og kan ikke avbestilles på nettsiden.",
+      "Kvelden før turen låses bookingen og kan ikke lenger avbestilles på nettsiden.",
       "Møter du ikke opp til avtalt tid uten å ha avbestilt, gis det ikke refusjon.",
+    ],
+  },
+  {
+    id: "gavekort",
+    title: "Gavekort uten fast dato",
+    items: [
+      "Du kan kjøpe et gavekort på opplevelsestur uten å velge dato. Prisen er den samme som for en tur du booker i kalenderen.",
+      "Beløpet trekkes i Vipps med en gang du har godkjent betalingen. Du får gavekortet på e-post og kan skrive det ut.",
+      `Mottakeren tar kontakt med Seilflygruppa på ${CONTACT_EMAIL} og oppgir gavekortnummeret for å avtale tidspunkt. Gavekortet gjelder én tur for én passasjer.`,
+      "Gavekortet er gyldig i ett år fra kjøpsdatoen, og datoen står på gavekortet. Det kan ikke byttes inn i penger.",
+      "Angrer du kjøpet, får du hele beløpet tilbake hvis du gir beskjed innen 14 dager og gavekortet ikke er brukt.",
+      "Må en avtalt tur avlyses på grunn av vær, finner vi en ny dag sammen med mottakeren.",
     ],
   },
   {
@@ -67,6 +78,7 @@ const sections: { title: string; items: string[] }[] = [
     title: "Personopplysninger",
     items: [
       "Opplysningene du oppgir (navn, kontaktinformasjon, passasjerens navn og vekt og eventuell kommentar) brukes bare til å gjennomføre bookingen og til å kontakte deg om turen.",
+      "Kjøper du gavekort, lagrer vi navn og kontaktinformasjon til deg som kjøper, navnet til mottakeren og hilsenen på gavekortet.",
       "Opplysningene deles ikke med andre enn de som trenger dem for å gjennomføre turen, og betalingen behandles av Vipps.",
     ],
   },
@@ -86,7 +98,7 @@ export default function BookingTermsPage() {
         </h1>
         <p className="mt-5 text-lg leading-8 text-[#4f5a54]">
           Disse vilkårene gjelder når du booker opplevelsestur med seilfly hos
-          Drammen Flyklubb.
+          Drammen Flyklubb, eller kjøper gavekort på en tur uten fast dato.
         </p>
       </section>
 
@@ -94,7 +106,8 @@ export default function BookingTermsPage() {
         {sections.map((section) => (
           <article
             key={section.title}
-            className="rounded-lg border border-black/10 bg-white/70 p-6 shadow-sm sm:p-8"
+            id={section.id}
+            className="scroll-mt-24 rounded-lg border border-black/10 bg-white/70 p-6 shadow-sm sm:p-8"
           >
             <h2 className="text-2xl font-semibold">{section.title}</h2>
             <ul className="mt-4 space-y-3 text-[#4f5a54]">

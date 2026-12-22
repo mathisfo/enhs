@@ -1,7 +1,7 @@
 import { after, type NextRequest, NextResponse } from "next/server";
 
 import { env } from "@/env";
-import { syncPayment } from "@/server/booking/service";
+import { syncAnyPayment } from "@/server/booking/gift-cards";
 import { verifyVippsWebhook } from "@/server/payments/vipps";
 
 /**
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   const ref = reference;
   after(async () => {
     try {
-      await syncPayment(ref);
+      await syncAnyPayment(ref);
     } catch (error) {
       console.error(`[vipps-webhook] sync failed for ${ref}`, error);
     }

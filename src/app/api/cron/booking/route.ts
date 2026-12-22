@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { env } from "@/env";
+import { reconcileGiftCards } from "@/server/booking/gift-cards";
 import { runBookingJobs } from "@/server/booking/service";
 
 export const dynamic = "force-dynamic";
@@ -22,5 +23,6 @@ export async function GET(req: NextRequest) {
   }
 
   const result = await runBookingJobs();
-  return NextResponse.json(result);
+  const giftCards = await reconcileGiftCards();
+  return NextResponse.json({ ...result, giftCards });
 }

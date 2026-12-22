@@ -8,15 +8,15 @@ på e-post kvelden før.
 
 ## Roller og flyt
 
-| Rolle                    | Hva de gjør                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Booker**               | Velger dag og tidspunkt i kalenderen, velger tur (standard / akrobatikk), fyller inn kontakt- og passasjeropplysninger, godtar vilkår og betaler med Vipps. Får e-post med lenke til `/booking/administrer?token=…` og må oppgi e-postadressen sin for å åpne bookingen. Kan endre opplysninger/kommentar, flytte til et annet ledig tidspunkt og avbestille **mer enn 48 timer før** (reservasjonen frigis). Senere kan bookingen ikke endres, bare avbestilles **uten refusjon** (beløpet trekkes) frem til kl. 20 dagen før; da er den låst. Booking stenger **kl. 20 dagen før** turen. Har man mistet lenken, kan man få den tilsendt på nytt. |
-| **Bookingadministrator** | Frigir slots (dato, ett eller flere klokkeslett, varighet, akrobatikk tillatt, én eller flere vakthavende ASLer). Ser alle bookinger i kalender og liste. Bekrefter at et slot er **gjennomført** (betalingen trekkes), eller **avlyser pga. vær** (alle bookinger refunderes og kundene får e-post). Slots uten bookinger avlyses ikke, de **slettes** (ingen får e-post). Avlyste og slettede slots forsvinner fra kalenderen; bookingene på dem står fortsatt under «Alle bookinger». Kan også avlyse, flytte, fullføre og refundere enkeltbookinger.                                                                                            |
-| **Vakthavende pilot**    | Må være ASL. Velges blant medlemmene i ASL-gruppen i MyWebLog; ett slot (og dermed hver booking på det) kan ha flere ASLer. ASL trenger bare å vite hvem som kommer når: hver ASL får **én e-post kvelden før etter kl. 20** (når bookingen har stengt) med morgendagens passasjerer (tidspunkt, passasjer, vekt, kontaktinfo, kommentar). Endringer i bookinger gir ingen e-post til ASL. Admin kan sende oversikten på nytt for en hel dag (knappen ved datoen).                                                                                                                                                                                  |
+| Rolle                    | Hva de gjør                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Booker**               | Velger dag og tidspunkt i kalenderen, velger tur (standard / akrobatikk), fyller inn kontakt- og passasjeropplysninger, godtar vilkår og betaler med Vipps. Får e-post med lenke til `/booking/administrer?token=…` og må oppgi e-postadressen sin for å åpne bookingen. Kan endre opplysninger/kommentar, flytte til et annet ledig tidspunkt og avbestille **mer enn 48 timer før** (reservasjonen frigis). Senere kan bookingen ikke endres, bare avbestilles **uten refusjon** (beløpet trekkes) frem til kl. 20 dagen før; da er den låst. I dag og i morgen kan ikke bookes. Har man mistet lenken, kan man få den tilsendt på nytt. |
+| **Bookingadministrator** | Frigir slots (dato, ett eller flere klokkeslett, varighet, akrobatikk tillatt, én eller flere vakthavende ASLer). Ser alle bookinger i kalender og liste. Bekrefter at et slot er **gjennomført** (betalingen trekkes), eller **avlyser pga. vær** (alle bookinger refunderes og kundene får e-post). Slots uten bookinger avlyses ikke, de **slettes** (ingen får e-post). Avlyste og slettede slots forsvinner fra kalenderen; bookingene på dem står fortsatt under «Alle bookinger». Kan også avlyse, flytte, fullføre og refundere enkeltbookinger.                                                                                   |
+| **Vakthavende pilot**    | Må være ASL. Velges blant medlemmene i ASL-gruppen i MyWebLog; ett slot (og dermed hver booking på det) kan ha flere ASLer. ASL trenger bare å vite hvem som kommer når: hver ASL får **én e-post kvelden før etter kl. 20** (når kundenes bookinger er låst) med morgendagens passasjerer (tidspunkt, passasjer, vekt, kontaktinfo, kommentar). Endringer i bookinger gir ingen e-post til ASL. Admin kan sende oversikten på nytt for en hel dag (knappen ved datoen).                                                                                                                                                                   |
 
 ## Betaling (Vipps MobilePay ePayment)
 
-Vipps krever at beløpet ikke trekkes før tjenesten er levert. Derfor:
+Vipps krever at beløpet ikke trekkes før tjenesten er levert. Derfor, for bookinger:
 
 1. Ved booking opprettes en Vipps-betaling. Plassen holdes i 15 minutter mens kunden betaler.
 2. Når kunden godkjenner, **reserveres** beløpet og bookingen blir _Bekreftet_.
@@ -34,6 +34,27 @@ admin, der det kan prøves på nytt.
 
 Uten Vipps-nøkler i utvikling brukes en **simulert Vipps** (`/booking/vipps-mock`). I produksjon
 må nøklene være satt, ellers kan det ikke bookes.
+
+## Gavekort uten fast dato
+
+For dem som vil gi bort en tur uten å vite dagen (`/booking/gavekort`):
+
+1. Kjøperen velger standard eller akrobatikk, skriver hvem gavekortet er til (og en hilsen) og
+   betaler med Vipps.
+2. Når kjøperen godkjenner, **trekkes hele beløpet med en gang**. Gavekortet er det som leveres, så
+   det er ingen reservasjon som venter på turen.
+3. Kjøperen får e-post med gavekortnummer (`DFK-XXXX-XXXX`) og lenke til gavekortet, som kan skrives
+   ut. Gavekortet er gyldig i ett år fra kjøpsdatoen (`GIFT_CARD_VALID_YEARS`), og datoen står på
+   gavekortet. Admin (`BOOKING_ADMIN_EMAIL`) får beskjed om salget.
+4. Mottakeren kontakter Seilflygruppa og oppgir nummeret. Klubben avtaler tidspunkt og merker
+   gavekortet som **brukt** under «Gavekort» i admin. Skal ASL ha passasjeren på kveldslisten, må
+   klubben også legge turen inn på et tidspunkt i kalenderen.
+5. Admin kan **refundere** et ubrukt gavekort (for eksempel ved angrerett innen 14 dager). Kjøperen
+   får e-post om det.
+
+Gavekort ligger i en egen tabell (`GiftCard`) og har Vipps-referanser som starter med `enhs-gave-`,
+så webhooken og cron vet om det er en booking eller et gavekort. Lenken til gavekortet er signert
+for gavekort og kan ikke åpne en booking.
 
 ## Oppsett
 
@@ -68,7 +89,7 @@ må nøklene være satt, ellers kan det ikke bookes.
    ```
 4. Cron: `vercel.json` kjører `/api/cron/booking` daglig kl. 19:05 UTC (20:05 vinter, 21:05
    sommer): påminnelse til kunder, passasjerlisten for neste dag til ASL (sendes bare etter kl. 20
-   norsk tid, når bookingen har stengt), og avstemming av ubetalte bookinger. Andre plattformer: kall
+   norsk tid, når kundenes bookinger er låst), og avstemming av ubetalte bookinger. Andre plattformer: kall
    `GET /api/cron/booking` med `Authorization: Bearer $CRON_SECRET`.
 
 ## Regler (endres i `src/lib/booking/config.ts`)
@@ -78,7 +99,8 @@ må nøklene være satt, ellers kan det ikke bookes.
 - Mellom 48 timer før og kl. 20 dagen før kan kunden bare avbestille, uten refusjon: beløpet trekkes
   i Vipps før bookingen avlyses (feiler trekket, avlyses den ikke).
 - Fra kl. 20 dagen før er bookingen låst; ASL har da fått passasjerlisten.
-- Booking stenger kl. 20.00 dagen før turen. Maks passasjervekt 105 kg.
+- I dag og i morgen kan ikke bookes (`BOOKING_MIN_DAYS_AHEAD`), så listen ASL får kvelden før er
+  endelig. Kalenderen viser bare dager som kan bookes. Maks passasjervekt 105 kg.
 - Et slot er én flygning med én passasjerplass. Kapasitet er alltid 1 og kan ikke endres i admin.
 - Avlysning pga. vær eller av klubben gir alltid full refusjon. Ved no-show velger admin selv om
   beløpet trekkes eller refunderes.
@@ -171,8 +193,10 @@ All kontakt med MyWebLog går gjennom `src/server/myweblog/client.ts`, mot
 
 ## Kode
 
-- `prisma/schema.prisma` – `BookingSlot`, `BookingSlotPilot`, `Booking`, `BookingEvent` (hendelseslogg).
-- `src/server/booking/service.ts` – all forretningslogikk.
+- `prisma/schema.prisma` – `BookingSlot`, `BookingSlotPilot`, `Booking`, `BookingEvent` (hendelseslogg),
+  `GiftCard`.
+- `src/server/booking/service.ts` – all forretningslogikk for bookinger.
+- `src/server/booking/gift-cards.ts` – gavekort uten dato (kjøp, trekk, brukt, refusjon).
 - `src/server/booking/emails.ts` – e-poster til kunde og vakthavende ASL.
 - `src/server/myweblog/client.ts` – MyWebLog API v5-klient (OAuth 2.0, sider, feil).
 - `src/server/myweblog/asl.ts` – henter ASLer fra MyWebLog.
